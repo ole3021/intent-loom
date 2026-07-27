@@ -1,0 +1,17 @@
+{
+	"biome.enabled": true,
+	"biome.requireConfiguration": true,
+	"editor.defaultFormatter": "biomejs.biome",
+	"editor.formatOnSave": true,
+	"editor.codeActionsOnSave": {
+		"source.fixAll.biome": "explicit",
+		"source.fixAll.eslint": "never"
+	},
+	"eslint.enable": false,
+	"prettier.enable": false,
+	"javascript.format.enable": false,
+	"typescript.format.enable": false,
+	"[markdown]": {
+		"editor.defaultFormatter": "unifiedjs.vscode-remark"
+	}
+}
