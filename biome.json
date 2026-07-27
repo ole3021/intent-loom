@@ -1,7 +1,14 @@
 {
 	"$schema": "https://biomejs.dev/schemas/2.5.5/schema.json",
 	"files": {
-		"includes": ["**", "!!bun.lock"]
+		"includes": [
+			"**",
+			"!!bun.lock",
+			"!!.turbo",
+			"!!**/.turbo",
+			"!!dist",
+			"!!**/dist"
+		]
 	},
 	"formatter": {
 		"enabled": true

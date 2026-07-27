@@ -1,17 +1,28 @@
 {
 	"name": "intent-loom",
-	"module": "index.ts",
+	"version": "0.0.0",
 	"type": "module",
 	"private": true,
+	"packageManager": "bun@1.3.14",
+	"workspaces": [
+		"deliverables/*"
+	],
 	"scripts": {
-		"format": "biome format --write .",
-		"lint": "biome lint ."
+		"build": "turbo run build",
+		"build:cli": "turbo run build --filter=@intent-loom/cli",
+		"build:core": "turbo run build --filter=@intent-loom/core",
+		"check": "bun run check:code && turbo run build typecheck test",
+		"check:code": "biome check .",
+		"fix": "biome check --write .",
+		"lint": "biome lint .",
+		"test": "turbo run test",
+		"typecheck": "turbo run typecheck"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.5.5",
-		"@types/bun": "latest"
-	},
-	"peerDependencies": {
+		"@types/bun": "latest",
+		"@types/node": "^22.0.0",
+		"turbo": "^2.10.7",
 		"typescript": "^7"
 	}
 }

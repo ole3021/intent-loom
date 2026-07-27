@@ -1,0 +1,98 @@
+# Development Guide
+
+This document contains repository setup, workspace, build, validation, and
+contributor workflows. The root README is reserved for framework concepts and
+user-facing documentation.
+
+## Repository workspace
+
+- `deliverables/core` contains the publishable `@intent-loom/core` package.
+- `deliverables/cli` contains the publishable `@intent-loom/cli` executable.
+
+Bun provides the repository development toolchain, dependency installation,
+workspace links, tests, and CLI bundling. Published core and CLI artifacts run
+on Node.js and do not require Bun. Turborepo orchestrates package tasks and
+caches their results. Biome handles formatting, import organization, and
+linting. TypeScript performs semantic type checking.
+
+## Setup
+
+Development requires Bun 1.3.14 and Node.js 22 or newer. Bun drives the
+repository workflow; Node.js validates the runtime used by published artifacts.
+
+Install dependencies from the repository root:
+
+```bash
+bun install
+```
+
+## Development workflow
+
+### Local fixes
+
+Apply formatting, organize imports, and apply safe Biome lint fixes:
+
+```bash
+bun run fix
+```
+
+### Before committing
+
+Run all code-quality checks, builds, type checks, and tests without modifying
+source files:
+
+```bash
+bun run check
+```
+
+### Continuous integration
+
+Use Biome's read-only CI command, then run builds, type checks, and tests across
+the workspace:
+
+```bash
+biome ci .
+turbo run build typecheck test
+```
+
+### Before publishing
+
+Run the complete validation suite, including distributable builds:
+
+```bash
+bun run check
+```
+
+## Focused commands
+
+Use focused commands when investigating or iterating on one concern:
+
+```bash
+bun run lint
+bun run typecheck
+bun run test
+bun run build
+```
+
+Build one deliverable and its dependencies:
+
+```bash
+bun run build:core
+bun run build:cli
+```
+
+After building, run the CLI directly:
+
+```bash
+node ./deliverables/cli/dist/index.js
+```
+
+## Command responsibilities
+
+- `fix` is the only quality command that rewrites source and configuration
+  files. It formats files, organizes imports, and applies safe Biome fixes.
+- `check` is the non-fixing local quality gate. It checks the repository with
+  Biome, then generates ignored build artifacts and runs type checking and tests
+  through Turborepo.
+- `lint`, `typecheck`, and `test` are focused diagnostic commands.
+- `build` produces the distributable package artifacts.

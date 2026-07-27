@@ -1,0 +1,26 @@
+{
+	"name": "@intent-loom/cli",
+	"version": "0.0.0",
+	"description": "CLI scaffold for intent-loom.",
+	"type": "module",
+	"bin": {
+		"intent-loom": "./dist/index.js"
+	},
+	"files": [
+		"dist"
+	],
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"build": "bun build ./src/index.ts --target=node --external @intent-loom/core --outfile ./dist/index.js",
+		"test": "bun test ./tests",
+		"typecheck": "tsc -p tsconfig.build.json && tsc -p tsconfig.json"
+	},
+	"dependencies": {
+		"@intent-loom/core": "workspace:*"
+	},
+	"publishConfig": {
+		"access": "public"
+	}
+}
