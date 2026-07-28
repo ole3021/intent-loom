@@ -1,0 +1,25 @@
+status: needs_clarification
+
+confirmed_facts:
+  - fact: "系统存在内部房间和已登录成员。"
+    source: "user statement"
+
+assumptions: []
+
+questions:
+  - id: CLQ-001
+    question: "谁可以发起房间邀请？"
+    why: "该答案决定邀请操作的权限规则和 Acceptance Criteria。"
+    affects:
+      - member invitation authorization rule
+    options:
+      - 房间所有成员
+      - 仅房间管理员
+  - id: CLQ-002
+    question: "邀请在何种条件下失效？"
+    why: "该答案决定邀请状态、失败路径和重复使用规则。"
+    affects:
+      - invitation lifecycle rule
+
+blocker: null
+next_action: ask_human

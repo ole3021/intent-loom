@@ -1,0 +1,66 @@
+schema_version: 1
+package: intent-loom-workflows
+purpose: 定义 Intent Loom 的唯一治理流程及其可单独加载、测试和组合的 Profile。
+
+bootstrap:
+  required:
+    - path: agents/framework.md
+      purpose: 加载 Artifact-first、SOLVE、权限与 Gate 的共享规则。
+    - path: agents/manifest.yaml
+      purpose: 加载已声明 Agent 与 Skill 的运行时映射。
+    - path: tools/framework.md
+      purpose: 加载 Kernel Tool 的执行、Scope 与正式提交边界。
+    - path: tools/manifest.yaml
+      purpose: 加载当前 Profile 可编排的 Tool Registry 与 capability 映射。
+    - path: workflows/bootstrap-route.md
+      purpose: 为每次执行建立最小正式上下文并选择唯一合法入口。
+
+loading_rules:
+  - 任何 Profile 均先执行 bootstrap；不得从用户文本、聊天记录或未批准候选推导正式状态。
+  - full-lifecycle.md 是完整流程的唯一规范；Profile 只是其可单独运行的受控切片。
+  - 一个 Profile 只能读取其声明的正式输入；阶段 Agent 选择已分配 Skill 并申请 Scope
+    允许的 Tool capability，只能产生其声明的候选或 blocker。
+  - 任何正式写入均经过 Compose、Diff、Validate、人工确认、Apply、写后校验和 Gate。
+  - Profile 不直接调用其他 Profile；阶段 Agent 提交候选或 blocker，退出路径由 Conductor
+    与 Workflow 在 Gate 后路由。
+  - 未有对应 Agent 声明文件的 Profile 可作为设计与集成契约阅读，不得由加载器执行。
+
+full_workflow:
+  path: workflows/full-lifecycle.md
+
+profiles:
+  bootstrap-route:
+    path: workflows/bootstrap-route.md
+    kind: routing
+  specification:
+    path: workflows/specification.md
+    kind: stage
+    executable_with_current_agents: true
+  solution:
+    path: workflows/solution.md
+    kind: stage
+    executable_with_current_agents: true
+  delivery:
+    path: workflows/delivery.md
+    kind: stage
+    executable_with_current_agents: false
+  verification:
+    path: workflows/verification.md
+    kind: stage
+    executable_with_current_agents: false
+  evolution:
+    path: workflows/evolution.md
+    kind: stage
+    executable_with_current_agents: false
+  delivery-remediation:
+    path: workflows/delivery-remediation.md
+    kind: short-loop
+    executable_with_current_agents: false
+  verification-revision:
+    path: workflows/verification-revision.md
+    kind: short-loop
+    executable_with_current_agents: false
+
+references:
+  - path: workflows/references/specification-test.md
+    purpose: 定义单独测试 Specification Profile 的输入、观察点与通过条件。

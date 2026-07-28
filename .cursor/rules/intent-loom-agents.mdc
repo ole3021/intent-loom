@@ -1,0 +1,17 @@
+---
+description: Load Intent Loom role declarations and project-local skills when a task matches their stage.
+alwaysApply: true
+---
+
+# Intent Loom roles and skills
+
+This project exposes two role declarations and two local skills to Cursor:
+
+- Specification work: read `.cursor/agents/specifier.md` before acting as the Specifier.
+- Solution architecture work: read `.cursor/agents/architect.md` before acting as the Architect.
+- Specification clarification: use the local `clarify` skill from `.cursor/skills/clarify/`.
+- Specification modeling: use the local `model` skill from `.cursor/skills/model/`.
+
+Do not treat a role declaration as a direct permission to edit files, run commands, or create formal project artifacts. Follow the role's own boundaries and request clarification when its required inputs are missing.
+
+This Cursor adapter intentionally does not load project workflows, manifests, Kernel definitions, or tool registries.

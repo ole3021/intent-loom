@@ -1,0 +1,46 @@
+status: candidate
+
+intent_candidate:
+  goal: "让房间管理员邀请已登录同事加入内部房间。"
+  scope:
+    includes:
+      - 创建房间邀请
+      - 接受一次性邀请
+    excludes:
+      - 外部公开注册
+  source_refs:
+    - user statement
+    - human clarification CLQ-001
+    - human clarification CLQ-002
+
+domain_candidates:
+  - name: room-membership
+    capabilities:
+      - invite member
+      - accept invitation
+    entities:
+      - room
+      - member
+      - invitation
+    rules:
+      - "仅房间管理员可以创建邀请。"
+      - "邀请创建后七天失效。"
+      - "每个邀请最多接受一次。"
+    acceptance_criteria:
+      - "非管理员创建邀请时，系统拒绝请求并返回权限不足。"
+      - "已失效或已接受的邀请不能再次被接受。"
+    source_refs:
+      - human clarification CLQ-001
+      - human clarification CLQ-002
+
+feature_candidates:
+  - name: invite-room-member
+    domain: room-membership
+    source_refs:
+      - user statement
+      - human clarification CLQ-001
+      - human clarification CLQ-002
+
+decision_candidates: []
+assumptions: []
+blocker: null

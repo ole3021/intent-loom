@@ -1,0 +1,25 @@
+request:
+  id: model-demo-001
+
+intent:
+  goal: "让团队成员可以邀请同事加入内部房间。"
+  scope:
+    includes:
+      - 房间成员邀请能力
+    excludes:
+      - 外部公开注册
+
+confirmed_facts:
+  - fact: "系统存在内部房间和已登录成员。"
+    source: "user statement"
+  - fact: "仅房间管理员可以发起邀请。"
+    source: "human clarification CLQ-001"
+  - fact: "邀请在创建后七天失效，且只能接受一次。"
+    source: "human clarification CLQ-002"
+
+constraints:
+  - "不得支持外部公开注册。"
+
+clarification_status: ready
+existing_artifacts: []
+assumptions: []
