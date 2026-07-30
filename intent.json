@@ -1,0 +1,11 @@
+{
+    "$schema": "https://intent-loom.com/intent.schema.json",
+    "language": "zh-CN",
+    "mode": "auto",
+    "specification": {
+        "extra_skills": ["..."]
+    },
+    "folder": {
+        "deliverables": "./deliverables"
+    }
+}

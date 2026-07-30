@@ -8,6 +8,8 @@
 		"deliverables/*"
 	],
 	"scripts": {
+		"intent:feature": "bun run interfaces/operations/intent-feature/handler.ts",
+		"intent:test": "bun run interfaces/operations/intent-test/handler.ts",
 		"build": "turbo run build",
 		"build:cli": "turbo run build --filter=@intent-loom/cli",
 		"build:core": "turbo run build --filter=@intent-loom/core",
@@ -24,5 +26,8 @@
 		"@types/node": "^22.0.0",
 		"turbo": "^2.10.7",
 		"typescript": "^7"
+	},
+	"dependencies": {
+		"yaml": "^2.9.0"
 	}
 }

@@ -1,42 +1,169 @@
-schema_version: 1
-package: intent-loom-kernel-tools
-purpose: 注册 Intent Loom Kernel Tool，并定义 Workflow 自动调用与阶段 Agent 可申请的能力边界。
-
-bootstrap:
-  required:
-    - path: tools/framework.md
-      purpose: 加载 Kernel Tool 的共享执行与授权规则。
-
-loading_rules:
-  - Workflow 运行器先加载本 manifest，再按当前 Profile 暴露最小 Tool capability。
-  - automatic Tool 由 Workflow 调用；requestable Tool 仅能由当前 Agent 或其 Skill 向 Kernel 申请。
-  - Kernel 必须在每次查询、执行与正式写入前复核 Scope、基线和人工授权。
-  - Tool 输出不是正式状态；只有 Apply 成功写入的 Artifact 才能成为下游输入。
+schemaVersion: intent-loom.tool-manifest/v1alpha2
+runtime:
+  entrypoint: tools/index.ts
+  scope: specification-candidate-and-formalization
+  note: Each tools entry is a callable contract; categories only group capability domains.
 
 tools:
-  locate: { path: tools/locate.md, mode: automatic }
-  parse: { path: tools/parse.md, mode: automatic }
-  index: { path: tools/index.md, mode: automatic-and-requestable }
-  scope: { path: tools/scope.md, mode: automatic }
-  compose: { path: tools/compose.md, mode: automatic }
-  diff: { path: tools/diff.md, mode: automatic-and-requestable }
-  validate: { path: tools/validate.md, mode: automatic-and-requestable }
-  apply: { path: tools/apply.md, mode: automatic-after-human-approval }
-  run: { path: tools/run.md, mode: execute-request-only }
-  capture: { path: tools/capture.md, mode: automatic-and-requestable }
-  gate: { path: tools/gate.md, mode: automatic }
+  get_stage_context:
+    name: get_stage_context
+    description: Return the bounded context pack for the execution's bound stage.
+    capabilityDomain: scoped-retrieval
+    input:
+      contract: ToolExecutionInput
+      required: [workspaceRoot, executionId, stageId]
+    output:
+      contract: StageContextPack
+    implementationRef: tools/stage-context.ts#getStageContext
+    availability: executable-candidate-only
+    currentStageSupport: [specification]
+    permissions:
+      - Read only the prepared execution and its pinned definition graph
+      - Never preload full-project context or retrieve arbitrary sources
 
-current_agent_capabilities:
-  specifier:
-    automatic: [Locate, Parse, Index, Scope, Compose, Diff, Validate, Gate]
-    requestable: [Index, Diff, Validate]
-    submit: [candidate]
-  architect:
-    automatic: [Locate, Parse, Index, Scope, Compose, Diff, Validate, Gate]
-    requestable: [Index, Diff, Validate]
-    submit: [candidate]
+  read_candidate:
+    name: read_candidate
+    description: Read the Candidate from the controlled workspace of the execution's bound stage.
+    capabilityDomain: artifact-workspace
+    input:
+      contract: ToolExecutionInput
+      required: [workspaceRoot, executionId, stageId]
+    output:
+      contract: ReadCandidateResult
+    implementationRef: tools/artifact-workspace.ts#readCandidate
+    availability: executable-candidate-only
+    currentStageSupport: [specification]
+    permissions:
+      - Read only the Candidate path issued for the prepared execution
+      - Never provide arbitrary filesystem access
 
-future_profiles:
-  authority: /_design/tools.md#tool-访问矩阵
-  note: Builder、Verifier、Strategist 与 Conductor 的 Tool capability 以权威设计为准；
-    在相应 Agent 声明存在前，运行器不得执行其 Profile。
+  write_candidate:
+    name: write_candidate
+    description: Write Candidate content to the controlled workspace of the execution's bound stage.
+    capabilityDomain: artifact-workspace
+    input:
+      contract: WriteCandidateInput
+      required: [workspaceRoot, executionId, stageId, candidateContent]
+    output:
+      contract: WriteCandidateResult
+    implementationRef: tools/artifact-workspace.ts#writeCandidate
+    availability: executable-candidate-only
+    currentStageSupport: [specification]
+    permissions:
+      - Write only the Candidate path issued for the prepared execution
+      - Never modify source, Catalog, Formal Artifacts, or evidence
+
+  read_specification_review:
+    name: read_specification_review
+    description: Read the independent Specification Review receipt for the current Candidate.
+    capabilityDomain: governance
+    input:
+      contract: ReadSpecificationReviewInput
+      required: [workspaceRoot, executionId, stageId]
+    output:
+      contract: ReadSpecificationReviewResult
+    implementationRef: tools/specification-review.ts#readSpecificationReview
+    availability: executable-candidate-only
+    currentStageSupport: [specification]
+    permissions:
+      - Read only the review receipt bound to the prepared execution
+      - Never infer, edit, or approve Candidate meaning
+
+  write_specification_review:
+    name: write_specification_review
+    description: Persist an independent LLM review and bind it to the current Candidate digest and review Skill digests.
+    capabilityDomain: governance
+    input:
+      contract: WriteSpecificationReviewInput
+      required: [workspaceRoot, executionId, stageId, review]
+    output:
+      contract: SpecificationReviewReceipt
+    implementationRef: tools/specification-review.ts#writeSpecificationReview
+    availability: executable-candidate-only
+    currentStageSupport: [specification]
+    permissions:
+      - Add execution, Candidate digest, confirmation refs, Skill digests, and timestamp at runtime
+      - Never edit Candidate content or manufacture user confirmation
+
+  validate_candidate:
+    name: validate_candidate
+    description: Validate an independently reviewed persisted Candidate through the deterministic Gate bound to the execution's stage.
+    capabilityDomain: governance
+    input:
+      contract: ValidateCandidateInput
+      required: [workspaceRoot, executionId, stageId]
+    output:
+      contract: CompleteIntentTestResult
+    implementationRef: tools/governance.ts#validateCandidate
+    availability: executable-candidate-only
+    currentStageSupport: [specification]
+    permissions:
+      - Read but never create, update, or persist Candidate content
+      - Delegate deterministic validation to the Kernel-controlled Gate
+      - Never bypass Gate failure or perform Approval or Apply
+
+  record_clarification:
+    name: record_clarification
+    description: Persist explicit answers or confirmations for pending semantic-review questions.
+    capabilityDomain: human-collaboration
+    input:
+      contract: RecordClarificationInput
+      required: [workspaceRoot, executionId, stageId, responses]
+    output:
+      contract: RecordClarificationResult
+    implementationRef: tools/collaboration.ts#recordClarification
+    availability: executable-minimal
+    currentStageSupport: [specification]
+    permissions:
+      - Answer only questions persisted for the prepared execution
+      - Persist explicit user wording and confirmation resolution
+      - Never revise the Candidate or infer a confirmation
+
+  formalize_candidate:
+    name: formalize_candidate
+    description: Materialize a feature execution's clear, Gate-passing Specification Candidate into formal intent/ artifacts.
+    capabilityDomain: formalization
+    input:
+      contract: FormalizeCandidateInput
+      required: [workspaceRoot, executionId, stageId]
+    output:
+      contract: FormalizeCandidateResult
+    implementationRef: tools/formalization.ts#formalizeCandidate
+    availability: executable-feature-only
+    currentStageSupport: [specification]
+    permissions:
+      - Require a feature execution, matching Candidate digest, clear semantic review, and passed Gate
+      - Write only the execution's formal Specification directory and formalization receipt
+      - Never generate Solution, Delivery, Verification, source code, tests, builds, or deployments
+
+categories:
+  scoped-retrieval:
+    description: Permissioned, bounded access to Stage context and sources.
+    availability: executable-specification-context-only
+    tools: [get_stage_context]
+  artifact-workspace:
+    description: Controlled Candidate and future Artifact workspace operations.
+    availability: executable-candidate-only
+    tools: [read_candidate, write_candidate]
+  human-collaboration:
+    description: Structured questions, choices, confirmations, and supplied material.
+    availability: executable-minimal
+    tools: [record_clarification]
+  governance:
+    description: Kernel-controlled validation and future approval/apply governance.
+    availability: executable-candidate-only
+    tools: [read_specification_review, write_specification_review, validate_candidate]
+  formalization:
+    description: Kernel-controlled conversion of validated Specification Candidates into formal intent/ artifacts.
+    availability: executable-feature-only
+    tools: [formalize_candidate]
+
+invariants:
+  - Every call supplies executionId and stageId, and the prepared execution must bind that stage
+  - Effective access is Agent allowlist intersected with Stage policy and Tool constraints
+  - Independent Specification Review is reported before and separately from deterministic Gate validation
+  - Similar content is never silently merged or treated as distinct without clarification
+  - Evidence is an Artifact category, not a fifth Tool category
+  - Presentation and rendering belong to IDE adapters
+  - Code modification, build, and deploy are future Stage-restricted capabilities
+  - The manifest does not imply a generic dispatcher

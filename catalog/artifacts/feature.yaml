@@ -1,0 +1,5 @@
+# Zero or more Feature Artifacts may be proposed by Specification.
+schemaVersion: intent-loom.artifact/v1alpha2
+id: feature
+kind: FeatureArtifact
+idPrefix: FEA-

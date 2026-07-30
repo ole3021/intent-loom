@@ -1,0 +1,16 @@
+# Bundle membership and cardinality are authoritative; field validation remains in the Gate.
+schemaVersion: intent-loom.artifact/v1alpha2
+id: specification-candidate-bundle
+kind: SpecificationCandidateBundle
+members:
+  intent:
+    artifactRef: artifact/intent
+    cardinality: one
+  features:
+    artifactRef: artifact/feature
+    cardinality: zero-or-more
+    absenceReasonField: featureAbsenceReason
+  contexts:
+    artifactRef: artifact/context
+    cardinality: zero-or-more
+    absenceReasonField: contextAbsenceReason

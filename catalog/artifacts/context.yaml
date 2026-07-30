@@ -1,0 +1,5 @@
+# Zero or more Context Artifacts may be proposed by Specification.
+schemaVersion: intent-loom.artifact/v1alpha2
+id: context
+kind: ContextArtifact
+idPrefix: CTX-

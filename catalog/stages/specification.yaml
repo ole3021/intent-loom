@@ -1,0 +1,25 @@
+# The Stage produces a Candidate first; feature formalization persists approved Gate-passing content.
+schemaVersion: intent-loom.stage/v1alpha3
+id: specification
+tools:
+  - get_stage_context
+  - read_candidate
+  - write_candidate
+  - read_specification_review
+  - write_specification_review
+  - validate_candidate
+  - record_clarification
+  - formalize_candidate
+input:
+  - artifactRef: artifact/intent-input
+    cardinality: one
+candidateOutput:
+  - artifactRef: artifact/specification-candidate-bundle
+    cardinality: one
+formalOutput:
+  - artifactRef: artifact/intent
+    cardinality: one
+  - artifactRef: artifact/feature
+    cardinality: zero-or-more
+  - artifactRef: artifact/context
+    cardinality: zero-or-more

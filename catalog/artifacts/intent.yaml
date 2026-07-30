@@ -1,0 +1,5 @@
+# One Intent Artifact is produced for each Specification Candidate Bundle.
+schemaVersion: intent-loom.artifact/v1alpha2
+id: intent
+kind: IntentArtifact
+idPrefix: INT-

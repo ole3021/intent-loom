@@ -1,0 +1,4 @@
+# IntentInput preserves user-authored source material without runtime or model metadata.
+schemaVersion: intent-loom.artifact/v1alpha2
+id: intent-input
+kind: IntentInput

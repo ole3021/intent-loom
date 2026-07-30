@@ -1,0 +1,33 @@
+# Declarative Workflow Definition.
+schemaVersion: intent-loom.workflow/v1alpha1
+id: feature-delivery
+
+stages:
+  specification:
+    stageRef: stage/specification
+    agentRef: agent/specifier
+    gateRef: gate/specification
+
+  solution:
+    agentRef: agent/architect
+    gateRef: gate/solution
+
+  delivery:
+    agentRef: agent/builder
+    gateRef: gate/delivery
+
+  verification:
+    agentRef: agent/verifier
+    gateRef: gate/verification
+
+routes:
+  test:
+    sequence:
+      - specification
+
+  feature-delivery:
+    sequence:
+      - specification
+      - solution
+      - delivery
+      - verification

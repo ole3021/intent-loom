@@ -30,6 +30,11 @@ report.*.json
 
 # Finder (MacOS) folder config
 .DS_Store
-
-# intent-loom project
 _design/
+
+# intent-loom
+.agents/
+.cursor
+.loom
+.opencode
+docs/

@@ -1,0 +1,21 @@
+# Declarative GateDefinition.
+schemaVersion: intent-loom.gate/v1alpha1
+id: specification
+stage: specification
+
+candidate:
+  artifactRef: artifact/specification-candidate-bundle
+  kind: SpecificationCandidateBundle
+
+validators:
+  - id: candidate-contract
+  - id: source-intent-binding
+  - id: reference-integrity
+  - id: grounding-confirmation-integrity
+  - id: review-receipt-integrity
+
+approval:
+  required: false
+
+apply:
+  enabled: false

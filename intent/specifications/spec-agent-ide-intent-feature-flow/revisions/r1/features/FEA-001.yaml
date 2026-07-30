@@ -1,0 +1,82 @@
+schemaVersion: intent-loom.formal-artifact/v1alpha1
+kind: FeatureArtifact
+source:
+  executionId: exec-20260729T150514Z-31cf77d6
+  candidatePath: .loom/executions/exec-20260729T150514Z-31cf77d6/candidate.yaml
+  candidateDigest: 414ab13f91cbb6c23423d62e003e76966ab30387b26433cf6d1c9c225e296df6
+id: FEA-001
+intentRef: INT-001
+title: 通过 intent feature 创建并核验 Specification
+problem: 使用者需要确认 Agent IDE 到正式 Specification 产物的当前端到端路径完整且可正常执行。
+scope:
+  - 接收并保留原始 goal
+  - 准备并返回受限的 Specification Stage Context
+  - 按声明顺序形成 Candidate，并执行语义审查、确定性 Gate 与正式化
+  - 报告 execution、Candidate、治理结果、正式产物路径和延后阶段
+outOfScope:
+  - 生成 Solution、Delivery 或 Verification 内容
+  - 修改产品源码或测试
+  - 证明未来延后阶段可运行
+requirements:
+  - id: FEA-001-REQ-01
+    statement: Agent IDE 使用者能够把原始 goal 提交给 intent feature，并获得与该 goal 绑定的 Specification execution。
+  - id: FEA-001-REQ-02
+    statement: 该 execution 能够通过声明的 Specification skill 顺序形成一个受控 Candidate，并对其执行语义审查和确定性 Gate。
+  - id: FEA-001-REQ-03
+    statement: 满足语义与 Gate 条件的 Candidate 能够创建一个新的正式 Specification artifact。
+  - id: FEA-001-REQ-04
+    statement: 完成结果能够分别呈现语义审查、Gate、Candidate、正式产物和延后阶段的信息。
+rules:
+  - id: FEA-001-R01
+    statement: Candidate 中的 sourceIntentInput 必须与提交给 intent feature 的原始 goal 完全一致。
+  - id: FEA-001-R02
+    statement: Gate 只能在语义审查 clear 后运行，正式化只能在 Gate passed 后运行。
+  - id: FEA-001-R03
+    statement: 正式 Specification 必须使用新的 spec-<lowercase-readable-slug> 标识，并保留对来源 execution 和 Candidate digest 的追踪。
+  - id: FEA-001-R04
+    statement: 完成结果必须把 SemanticReviewResult 与 GateResult 分开，并明确列出正式产物路径和仍然延后的阶段。
+  - id: FEA-001-R05
+    statement: 本次执行不得生成 Solution、Delivery 或 Verification 内容。
+acceptanceCriteria:
+  - id: FEA-001-AC01
+    verifies:
+      - FEA-001-R01
+    verifiesRequirements:
+      - FEA-001-REQ-01
+    statement: 准备结果建立唯一 execution，且其 Stage Context 和 Candidate 原样保留提交的 goal。
+    scenario:
+      given: Agent IDE 使用者提供一个 goal
+      when: 使用者通过 intent feature 准备 Specification execution 并读取 Stage Context
+      then: 结果给出 execution 标识、Specification 阶段和 Candidate 位置，且 sourceIntentInput 与原始 goal 完全一致
+  - id: FEA-001-AC02
+    verifies:
+      - FEA-001-R02
+    verifiesRequirements:
+      - FEA-001-REQ-02
+    statement: Candidate 先得到独立语义审查，只有 clear 时才产生确定性 Gate 结果。
+    scenario:
+      given: execution 已绑定受限 Stage Context，且一个 Candidate 已通过受控入口提交
+      when: 启动 Specification 完成处理
+      then: 先返回独立 SemanticReviewResult，并且仅在其为 clear 时运行和返回 GateResult
+  - id: FEA-001-AC03
+    verifies:
+      - FEA-001-R02
+      - FEA-001-R03
+    verifiesRequirements:
+      - FEA-001-REQ-03
+    statement: 通过治理条件的 Candidate 创建新的正式 Specification，并生成可追踪的 manifest 与 artifact 文件。
+    scenario:
+      given: Candidate 的语义审查为 clear 且确定性 Gate 为 passed
+      when: feature execution 执行正式化
+      then: 新的 spec 标识目录被创建，manifest、INT 和 FEA 文件可定位，并能追踪来源 execution 与 Candidate digest
+  - id: FEA-001-AC04
+    verifies:
+      - FEA-001-R04
+      - FEA-001-R05
+    verifiesRequirements:
+      - FEA-001-REQ-04
+    statement: 完成结果完整报告 Specification 阶段产物，并明确后续阶段未执行。
+    scenario:
+      given: Specification 已正式化
+      when: Agent IDE 呈现 feature 完成结果
+      then: 结果包含 execution、Candidate、独立 SemanticReviewResult、独立 GateResult、正式产物路径，并将 Solution、Delivery、Verification 标记为 deferred，且没有生成这些阶段的内容

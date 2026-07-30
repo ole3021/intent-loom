@@ -1,0 +1,40 @@
+schemaVersion: intent-loom.formal-artifact/v1alpha1
+kind: IntentArtifact
+source:
+  executionId: exec-20260729T150514Z-31cf77d6
+  candidatePath: .loom/executions/exec-20260729T150514Z-31cf77d6/candidate.yaml
+  candidateDigest: 414ab13f91cbb6c23423d62e003e76966ab30387b26433cf6d1c9c225e296df6
+id: INT-001
+objective: 验证 Agent IDE 能通过 intent feature 将一个目标转换为正式 Specification artifact，并使当前 Specification 阶段的全过程可审查。
+expectedOutcome: 一次 feature 执行产生可追踪的 Candidate、相互分离的语义审查与 Gate 结果、正式 Specification 产物路径，以及后续阶段的延后状态。
+value: 让使用者确认 Agent IDE 到正式 Specification 产物的路径完整、受控且可以正常工作，并能识别当前实现边界。
+stakeholders:
+  - 发起 intent feature 的 Agent IDE 使用者
+  - 审查 Specification 结果的人员
+constraints:
+  - 本次范围仅覆盖当前实现的 Specification 阶段；Solution、Delivery、Verification 保持延后。
+  - Candidate 与正式产物只能由 execution 绑定的受控操作写入。
+assumptions: []
+openQuestions: []
+decisions: []
+businessDiscovery:
+  terms:
+    - term: Agent IDE
+      meaning: 承载 intent feature 调用并向使用者呈现执行结果的交互环境。
+    - term: intent feature
+      meaning: 以用户目标准备 Specification execution，并在治理条件满足后创建正式 Specification 的操作。
+    - term: Specification artifact
+      meaning: 通过语义审查和确定性 Gate 后形成的正式需求规格产物。
+    - term: Candidate
+      meaning: 在正式化之前接受语义审查和 Gate 校验的 Specification 候选内容。
+  businessRules:
+    - 原始 goal 必须原样保留在 Candidate 的 sourceIntentInput 中。
+    - 只有语义审查 clear 且确定性 Gate passed 的 Candidate 才能正式化。
+    - 当前未执行的 Solution、Delivery、Verification 阶段必须明确报告为延后。
+  businessEvents:
+    - feature execution 已准备
+    - Specification Candidate 已提交
+    - Specification 已正式化
+  boundaryHints:
+    - Agent IDE 的交互呈现与 Specification 的语义审查、Gate 校验及正式化结果可以分别审查。
+    - Specification 创建边界在 Solution、Delivery、Verification 开始前结束。

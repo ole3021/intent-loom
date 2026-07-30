@@ -1,0 +1,39 @@
+schemaVersion: intent-loom.formalization-manifest/v1alpha2
+specificationId: spec-agent-ide-intent-feature-flow
+title: Agent IDE intent feature Specification flow
+currentRevision: r1
+sourceExecution:
+  executionId: exec-20260729T150514Z-31cf77d6
+  candidatePath: .loom/executions/exec-20260729T150514Z-31cf77d6/candidate.yaml
+  candidateDigest: 414ab13f91cbb6c23423d62e003e76966ab30387b26433cf6d1c9c225e296df6
+governance:
+  semanticReviewResult:
+    path: .loom/executions/exec-20260729T150514Z-31cf77d6/semantic-review-result.json
+    status: clear
+    candidateDigest: 414ab13f91cbb6c23423d62e003e76966ab30387b26433cf6d1c9c225e296df6
+  gateResult:
+    path: .loom/executions/exec-20260729T150514Z-31cf77d6/gate-result.json
+    status: passed
+    candidateDigest: 414ab13f91cbb6c23423d62e003e76966ab30387b26433cf6d1c9c225e296df6
+revisions:
+  - id: r1
+    title: Agent IDE intent feature Specification flow
+    sourceExecution:
+      executionId: exec-20260729T150514Z-31cf77d6
+      candidatePath: .loom/executions/exec-20260729T150514Z-31cf77d6/candidate.yaml
+      candidateDigest: 414ab13f91cbb6c23423d62e003e76966ab30387b26433cf6d1c9c225e296df6
+    artifacts:
+      - kind: IntentArtifact
+        id: INT-001
+        path: intent/specifications/spec-agent-ide-intent-feature-flow/revisions/r1/intents/INT-001.yaml
+        digest: 2a1d76d4377b634f080c367dc5377f6e82041369e98d1ae27c873f6bc2aa1fc6
+      - kind: FeatureArtifact
+        id: FEA-001
+        path: intent/specifications/spec-agent-ide-intent-feature-flow/revisions/r1/features/FEA-001.yaml
+        digest: 6b4027b9482f9c8d0cc2bbc7a5a6c2dd616de27f6fb3d17b9a2cf71ab70e0acd
+    createdAt: 2026-07-29T15:05:14.593Z
+remainingStages:
+  - solution
+  - delivery
+  - verification
+createdAt: 2026-07-29T15:05:14.593Z

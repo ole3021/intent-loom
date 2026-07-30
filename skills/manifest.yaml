@@ -1,0 +1,45 @@
+schemaVersion: intent-loom.skill-manifest/v1alpha2
+skills:
+  input-grounding:
+    ref: skills/input-grounding/SKILL.md
+    validatedStages: [specification]
+    potentiallyReusableAcrossStages: true
+  domain-discovery:
+    ref: skills/domain-discovery/SKILL.md
+    validatedStages: [specification]
+    potentiallyReusableAcrossStages: true
+  scope-decomposition:
+    ref: skills/scope-decomposition/SKILL.md
+    validatedStages: [specification]
+    potentiallyReusableAcrossStages: true
+  verification-design:
+    ref: skills/verification-design/SKILL.md
+    validatedStages: [specification]
+    potentiallyReusableAcrossStages: true
+  criterion-alignment-review:
+    ref: skills/criterion-alignment-review/SKILL.md
+    validatedStages: [specification]
+    potentiallyReusableAcrossStages: true
+  semantic-review:
+    ref: skills/semantic-review/SKILL.md
+    validatedStages: [specification]
+    potentiallyReusableAcrossStages: true
+
+compositions:
+  specification:
+    stage: specification
+    sequence:
+      - input-grounding
+      - domain-discovery
+      - scope-decomposition
+      - verification-design
+      - criterion-alignment-review
+      - semantic-review
+    authoring:
+      - input-grounding
+      - domain-discovery
+      - scope-decomposition
+      - verification-design
+    review:
+      - criterion-alignment-review
+      - semantic-review

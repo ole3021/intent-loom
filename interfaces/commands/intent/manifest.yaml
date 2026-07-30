@@ -1,0 +1,41 @@
+schemaVersion: intent-loom.command-manifest/v1alpha1
+namespace: intent
+canonicalGrammar: /intent [operation] [arguments]
+defaultOperation: help
+helpRef: interfaces/commands/intent/help.md
+
+operations:
+  help:
+    id: intent.help
+    input:
+      type: none
+      required: false
+    availability: available
+    instructionRef: interfaces/commands/intent/operations/help.md
+    handlerRef: interfaces/commands/intent/operations/help.md
+
+  test:
+    id: intent.test
+    input:
+      type: text
+      name: intent
+      required: true
+    availability: available
+    instructionRef: interfaces/commands/intent/operations/test.md
+    handlerRef: interfaces/operations/intent-test/handler.ts
+    skillComposition:
+      manifestRef: skills/manifest.yaml
+      id: specification
+
+  feature:
+    id: intent.feature
+    input:
+      type: text
+      name: goal
+      required: true
+    availability: available
+    instructionRef: interfaces/commands/intent/operations/feature.md
+    handlerRef: interfaces/operations/intent-feature/handler.ts
+    skillComposition:
+      manifestRef: skills/manifest.yaml
+      id: specification
