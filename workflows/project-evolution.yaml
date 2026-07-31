@@ -1,0 +1,19 @@
+# Example: evolve an existing project from feedback or a change need through a
+# new, controlled delivery cycle. The Evolution Stage forms the input that the
+# following Specification Stage makes explicit.
+schemaVersion: intent-loom.workflow/v1
+id: project-evolution
+description: 基于现有项目的反馈或变更需要，启动受控演进与交付。
+stages:
+  - stage/evolution
+  - stage/specification
+  - stage/solution
+  - stage/implementation
+  - stage/verification
+sharedArtifacts:
+  - artifactRef: artifact/input-intent
+    readableBy:
+      - stage/specification
+      - stage/solution
+      - stage/implementation
+      - stage/verification

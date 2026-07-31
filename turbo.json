@@ -8,6 +8,20 @@
 			"outputs": ["dist/**"],
 			"outputLogs": "new-only"
 		},
+		"@intent-loom/core#build": {
+			"dependsOn": ["@intent-loom/kernel#build"],
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"runtime/**",
+				"scripts/**",
+				"../../mcp/**",
+				"../../agents/**",
+				"../../skills/**",
+				"../../workflows/**"
+			],
+			"outputs": ["dist/**"],
+			"outputLogs": "new-only"
+		},
 		"test": {
 			"outputs": [],
 			"outputLogs": "new-only"

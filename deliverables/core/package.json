@@ -9,7 +9,14 @@
 		".": {
 			"types": "./dist/index.d.ts",
 			"import": "./dist/index.js"
+		},
+		"./runtime": {
+			"import": "./dist/runtime/index.js"
 		}
+	},
+	"bin": {
+		"intent-loom": "./dist/runtime/intent-cli.js",
+		"intent-loom-mcp": "./dist/runtime/intent-mcp.js"
 	},
 	"files": [
 		"dist"
@@ -18,11 +25,16 @@
 		"node": ">=22"
 	},
 	"scripts": {
-		"build": "tsc -p tsconfig.build.json",
+		"build": "tsc -p tsconfig.build.json && bun run ./scripts/package-runtime.ts",
+		"prepack": "bun run build",
 		"test": "bun test ./tests",
-		"typecheck": "tsc -p tsconfig.build.json --noEmit && tsc -p tsconfig.json"
+		"typecheck": "tsc -p tsconfig.build.json --noEmit && tsc -p tsconfig.json && tsc -p ../../mcp/tsconfig.json"
 	},
 	"publishConfig": {
 		"access": "public"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/sdk": "^1.30.0",
+		"zod": "^4.4.3"
 	}
 }

@@ -1,0 +1,69 @@
+# Defines the Specification Stage. Its output uses the Specification schema;
+# before Gate approval, that output is a Draft in the current Run.
+schemaVersion: intent-loom.stage/v1
+id: specification
+description: 将用户 Intent 整理为经治理、可交接给 Solution 的 Specification Artifact。
+
+inputs:
+  intent:
+    artifactRef: artifact/input-intent
+
+outputs:
+  specification:
+    artifactRef: artifact/output-specification
+
+# Kernel advances this declared graph. Each Step binds only the resources it needs.
+controller: kernel
+startStep: form-draft
+steps:
+  - id: form-draft
+    type: agent
+    agentRef: agent/artifact-author
+    artifactOutputs:
+      - specification
+    description: 将 Intent 与已确认信息整理为 Specification Draft。
+    next: semantic-review
+    onFailure: failed
+
+  - id: semantic-review
+    type: agent
+    agentRef: agent/semantic-reviewer
+    description: 审查 Draft 的语义完整性、歧义与可验证性。
+    result:
+      requiresClarification: boolean
+    interactionOutput:
+      requiredWhen: requiresClarification == true
+    next: review-decision
+    onFailure: failed
+
+  - id: review-decision
+    type: decision
+    sourceStep: semantic-review
+    cases:
+      - when: requiresClarification == true
+        next: clarification
+    default: quality-gate
+
+  - id: clarification
+    type: interaction
+    requestFrom: semantic-review
+    description: 形成问题并等待用户回答或确认。
+    next: form-draft
+    onFailure: failed
+
+  - id: quality-gate
+    type: gate
+    gateRef: gate/specification
+    description: 校验 Draft 是否满足交接给 Solution 的确定性条件。
+    result:
+      verified: boolean
+    next: gate-decision
+    onFailure: failed
+
+  - id: gate-decision
+    type: decision
+    sourceStep: quality-gate
+    cases:
+      - when: verified == true
+        next: complete
+    default: form-draft

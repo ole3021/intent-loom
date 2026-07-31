@@ -1,0 +1,22 @@
+# Governs whether a Specification Draft may be handed off as a Specification Artifact.
+schemaVersion: intent-loom.gate/v2
+id: specification
+description: 校验 Specification 输出是否满足确定性的交接条件。
+appliesTo:
+  stageRef: stage/specification
+  output: specification
+rules:
+  - ruleRef: kernel.rule/schema-conformance
+  - ruleRef: kernel.rule/identity-integrity
+  - ruleRef: kernel.rule/reference-integrity
+  - ruleRef: kernel.rule/traceability
+    config:
+      subjects: [feature, context, criterion]
+      sources: [input-intent, decision]
+  - ruleRef: kernel.rule/required-relations
+    config:
+      requirements:
+        - subject: feature
+          relation: acceptance-criterion
+        - subject: context
+          relation: verification-criterion
