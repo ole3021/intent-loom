@@ -68,7 +68,6 @@ bun run check
 Use focused commands when investigating or iterating on one concern:
 
 ```bash
-bun run lint
 bun run typecheck
 bun run test
 bun run build
@@ -77,8 +76,8 @@ bun run build
 Build one deliverable and its dependencies:
 
 ```bash
-bun run build:core
-bun run build:cli
+bun run --filter @intent-loom/core build
+bun run --filter @intent-loom/cli build
 ```
 
 After building, run the CLI directly:
@@ -94,5 +93,6 @@ node ./deliverables/cli/dist/index.js
 - `check` is the non-fixing local quality gate. It checks the repository with
   Biome, then generates ignored build artifacts and runs type checking and tests
   through Turborepo.
-- `lint`, `typecheck`, and `test` are focused diagnostic commands.
+- `typecheck` and `test` are focused diagnostic commands. Biome checks run through
+  `check`; the repository intentionally has no duplicate `lint` script.
 - `build` produces the distributable package artifacts.

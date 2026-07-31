@@ -33,3 +33,11 @@ report.*.json
 
 # intent-loom project
 _design/
+.loom/
+kernel/testing/.tmp/
+docs/futures
+
+# Agents IDE Configs
+.agents/
+.cursor/
+.opencode/

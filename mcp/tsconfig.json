@@ -1,0 +1,16 @@
+{
+	"extends": "../tsconfig.json",
+	"compilerOptions": {
+		"paths": {
+			"@modelcontextprotocol/sdk/server/mcp.js": [
+				"../deliverables/core/node_modules/@modelcontextprotocol/sdk/dist/esm/server/mcp.d.ts"
+			],
+			"@modelcontextprotocol/sdk/server/stdio.js": [
+				"../deliverables/core/node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.d.ts"
+			],
+			"zod/*": ["../deliverables/core/node_modules/zod/*"]
+		},
+		"noEmit": true
+	},
+	"include": ["./**/*.ts"]
+}
