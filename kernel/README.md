@@ -26,6 +26,10 @@ Every Run is persisted independently from its final named Artifacts:
 .loom/kernel-runs/<run-id>/definition.json
 .loom/kernel-runs/<run-id>/run.json
 .loom/kernel-artifacts/<run-id>/<output-slot>.json
+.loom/kernel-runs/<run-id>/conflict-report.json
+.intent-loom/bases/<base-id>/versions/<logical-version>.json
+.intent-loom/bases/<base-id>/ledger/<logical-version>/<output-slot>.json
+.intent-loom/bases/<base-id>/manifests/<logical-version>-<run-id>.json
 ```
 
 ## Programmatic entry
@@ -53,18 +57,32 @@ Agent boundary; a mismatch remains retryable on the same Agent Step and is
 returned in the refreshed work request under `submissionErrors`. Deterministic
 Gate rejection reasons are returned separately under `gateFeedback`.
 
+Each Stage declares an owned Base, a controlled merge contract, and any
+read-only Base dependencies. A Run Definition pins the exact Base logical
+versions/content digests and merge-contract version/digest. Once every output
+Gate verifies, the merge contract may return only a candidate Base document;
+the Kernel alone admits it, creates the immutable snapshot and provenance
+ledger, and publishes the verified Artifacts, Base, ledger, and downstream
+handoff together through a Completion Manifest. Readers ignore prepared files
+without a published Manifest.
+
+A downstream Review can submit the versioned `conflictReport` envelope only
+when the Stage declares reference Bases and conflict output. The report is
+persisted and the Run terminates as `conflicted`; it is neither a recoverable
+clarification nor an execution failure, and it never triggers rollback.
+
 ## Current boundary
 
-- Exactly one linear Workflow Stage is supported.
-- The single-stage MVP Workflow is a Kernel test fixture. It is copied into an
-  isolated definition root for tests and simulations, and is not bundled with
-  Core.
-- Supported Step types are `agent`, `interaction`, `decision`, and `gate`.
-- Decision expressions only support safe equality checks against JSON scalar
-  values.
-- Local persistence is atomic at the individual file level; distributed
-  scheduling, concurrent writers, locking, migrations, and multi-Stage handoff
-  are not implemented.
+- Ordered multi-Stage Workflows use the `stages` list as their only progression
+  definition. The Kernel advances strictly by persisted list position; reverse
+  handoffs, jumps, branches, and automatic Stage reruns are not supported.
+- Supported Step types are `agent`, `interaction`, and `gate`. Standard Review dispositions are `accepted` and `needsRevision`; a separate `clarificationRequest` uses the Kernel-managed, Stage-local clarification subflow. Gate `verified: false` returns to the same Stage's `startStep` with `gateFeedback`. Genuine execution failures terminate the Run directly; declarations cannot configure failure routing or generic Decision branches.
+- Conditional Interaction requirements only support safe equality checks
+  against JSON scalar values.
+- Local coordinated publication uses immutable prepared records with the
+  Completion Manifest written last, plus pinned Base version/digest conflict
+  detection. Distributed transactions, concurrent-writer locks, orphan
+  cleanup, and migrations are not implemented.
 - The current Artifact declaration defines top-level components. Nested
   Specification checks are provided by traceability and required-relation
   Rules; a richer nested Artifact schema remains future work.

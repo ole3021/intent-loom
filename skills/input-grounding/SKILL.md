@@ -16,5 +16,7 @@ Separate three kinds of information:
 
 Preserve source meaning and provenance. Produce the smallest context needed for the
 current task, with stable references to its sources and explicit unresolved questions.
+Use the exact `ref` of a supplied `confirmation/...` record when grounding meaning in
+an explicit user answer; never relabel that answer as original input.
 Do not preload unrelated project material, treat an inference as confirmed fact, or
 alter the source Artifact, Stage graph, Gate, or Run state.

@@ -18,6 +18,7 @@ export class GateRunner {
 		gate: GateDefinition,
 		draft: JsonObject,
 		artifact: ArtifactDefinition,
+		sources: Record<string, JsonObject>,
 	): Promise<GateResult> {
 		const failedRules = [];
 		for (const binding of gate.rules) {
@@ -32,6 +33,7 @@ export class GateRunner {
 				const ruleResult = await rule.evaluate({
 					draft,
 					artifact,
+					sources,
 					config: binding.config,
 				});
 				if (

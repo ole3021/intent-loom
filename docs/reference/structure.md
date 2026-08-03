@@ -8,7 +8,7 @@
 intent-loom/
 ├── agents/                         # 可复用 Agent 角色声明
 ├── commands/                       # 统一的用户命令词与 Workflow 映射
-├── deliverables/
+├── packages/
 │   ├── core/                       # 唯一发布的 @intent-loom/core 包
 │   └── cli/                        # 未来的安装与分发 CLI 包
 ├── docs/
@@ -32,45 +32,52 @@ intent-loom/
 | `mcp/` | 本地 MCP 协议服务实现。它是通用 Bridge，构建时由 Core 打包，而不是单独发布。 |
 | `integrations/` | 各 IDE 的命令、MCP 注册和 Host Agent 包装器模板；不包含 Kernel、Workflow 或模型实现。 |
 | `kernel/` | 私有运行时 Workspace；负责解析声明、创建和恢复 Run、执行 Step 图、持久化状态并运行 Gate。 |
-| `deliverables/` | 面向用户的发布与分发边界。 |
+| `packages/` | 面向用户的发布与分发 Package 边界。 |
 
 ## Workflow 与 Stage 声明
 
 ```text
 workflows/
-├── intent-test.yaml                # 仅含 Specification 的宿主集成验证 Workflow
+├── intent-test.yaml                # Specification → Solution 宿主集成验证 Workflow
 ├── feature-specification.yaml      # 当前 feature 命令使用的单阶段 Workflow
 ├── feature-delivery.yaml           # 多阶段交付路径声明（尚非 Kernel MVP 执行范围）
 ├── project-evolution.yaml          # 演进路径声明（尚非 Kernel MVP 执行范围）
 └── stages/
-    └── specification/
-        ├── specification.yaml      # 输入、输出、Step 图与资源绑定
+    ├── specification/
+    │   ├── specification.yaml      # 输入、输出、Step 图与资源绑定
+    │   ├── artifacts/
+    │   │   ├── input-intent.yaml
+    │   │   └── output-specification.yaml
+    │   └── gates/
+    │       └── specification.yaml
+    └── solution/
+        ├── solution.yaml           # 只读 Specification 输入、本地澄清与 Solution 输出
         ├── artifacts/
-        │   ├── input-intent.yaml
-        │   └── output-specification.yaml
         └── gates/
-            └── specification.yaml
 ```
 
 每个 Stage 是一个完整的声明单元：自身 Stage 定义、Artifact schema 与 Gate 放在同一目录下。
-Workflow 只组合 Stage 引用，并在 `sharedArtifacts` 中声明本次路径允许跨 Stage 读取的 Artifact。
+Workflow 的 `stages` 数组是执行顺序的唯一来源；YAML 映射键顺序不参与运行语义。
+`sharedArtifacts` 只声明允许读取的稳定输入，不控制推进，也不允许修改已完成 Stage Artifact。
 
 ## Kernel 与 Core
 
 ```text
 kernel/
+├── base/                           # 受控 Base 合并契约注册与快照固定
+├── contracts/                      # Interaction 与 Conflict Report 契约
 ├── core/                           # 共享类型与错误
 ├── definitions/                    # YAML 解析、严格声明校验与资源解析
 ├── artifacts/                      # Artifact instanceSchema 校验
 ├── governance/                     # Gate Runner 与 Kernel Rule
-├── persistence/                    # Run Definition、Run 与 Artifact 本地持久化
+├── persistence/                    # Run、Artifact、Base、Manifest、账本与冲突报告持久化
 ├── ports/                          # Agent 与 Interaction 的运行时边界
 ├── runtime/                        # Kernel 门面与 Step 图推进
 ├── testing/                        # 测试替身与夹具支撑
 ├── tests/                          # Kernel 单元与集成测试
 └── simulations/                    # 可控的场景模拟
 
-deliverables/core/
+packages/core/
 ├── src/                            # 包导出
 ├── runtime/                        # IntentService、Node CLI 与 Core Runtime 装配
 ├── scripts/                        # 打包 Kernel、MCP 与声明资源
@@ -101,6 +108,7 @@ integrations/
 | 路径 | 含义 | 是否提交 |
 | --- | --- | --- |
 | `.loom/` | 本地 Run、Artifact、模拟和执行状态。 | 否 |
+| `.intent-loom/bases/` | 本地不可变 Base 版本、Completion Manifest 与独立追加式合并账本。 | 否 |
 | `.turbo/`、各 Workspace 的 `.turbo/` | Turbo 构建缓存与日志。 | 否 |
 | `dist/` | 构建产物。 | 否 |
 | `.opencode/` | 当前仓库本地的 OpenCode 验证配置；源码模板位于 `integrations/opencode/`。 | 否 |

@@ -6,6 +6,8 @@ import {
 	InteractionRequiredError,
 	type InteractionResponse,
 	InteractionSubmissionError,
+	interactionResponseExample,
+	interactionResponseJsonSchema,
 	type JsonObject,
 	type KernelOptions,
 	type RunOutcome,
@@ -56,10 +58,19 @@ export function summarizeOutcome(outcome: RunOutcome): JsonObject {
 			? { pendingAgentWork: outcome.run.pendingAgentWork }
 			: {}),
 		...(outcome.run.pendingInteraction
-			? { pendingInteraction: outcome.run.pendingInteraction }
+			? {
+					pendingInteraction: outcome.run.pendingInteraction,
+					interactionResponseContract: {
+						responseSchema: interactionResponseJsonSchema,
+						responseExample: interactionResponseExample,
+					},
+				}
 			: {}),
 		...(Object.keys(outcome.run.gateResults).length > 0
 			? { gateResults: outcome.run.gateResults }
+			: {}),
+		...(outcome.run.submissionRejections?.length > 0
+			? { submissionRejections: outcome.run.submissionRejections }
 			: {}),
 		...(outcome.run.failureCode
 			? { failureCode: outcome.run.failureCode }
@@ -67,7 +78,21 @@ export function summarizeOutcome(outcome: RunOutcome): JsonObject {
 		...(outcome.run.failureReason
 			? { failureReason: outcome.run.failureReason }
 			: {}),
+		...(outcome.run.conflictReport
+			? { conflictReport: outcome.run.conflictReport }
+			: {}),
+		...(outcome.run.conflictReportPath
+			? { conflictReportPath: outcome.run.conflictReportPath }
+			: {}),
+		...(outcome.run.completionManifest
+			? { completionManifest: outcome.run.completionManifest }
+			: {}),
 		...(outcome.artifacts ? { artifacts: outcome.artifacts } : {}),
+		...(outcome.baseSnapshot
+			? { baseSnapshot: outcome.baseSnapshot }
+			: outcome.run.updatedBase
+				? { baseSnapshot: outcome.run.updatedBase }
+				: {}),
 	};
 }
 
@@ -135,6 +160,21 @@ export class IntentService {
 			);
 		}
 		return summarizeOutcome({ run, ...(artifacts ? { artifacts } : {}) });
+	}
+
+	async lineage(runId: string): Promise<JsonObject> {
+		const lineage = await this.runtime.getLineage(runId);
+		return {
+			runId: lineage.run.id,
+			stageRef: lineage.run.stageRef,
+			...(lineage.run.stageHandoff
+				? { stageHandoff: lineage.run.stageHandoff }
+				: {}),
+			events: lineage.events,
+			...(lineage.publishedArtifacts
+				? { publishedArtifacts: lineage.publishedArtifacts }
+				: {}),
+		};
 	}
 
 	private assertPendingAgent(run: RunRecord, stepId: string): void {

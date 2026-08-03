@@ -2,7 +2,7 @@
 
 Intent Loom is a declarative engineering framework and runtime for AI-assisted software development.
 
-Its goal is not to let a model replace engineering judgment. Instead, through progressive discovery, it helps teams turn a project's Intent into domain understanding, architectural decisions, implementation changes, and deliverable outcomes. Along the way, it preserves traceable Artifacts, Decisions, and governance records. As a project evolves, AI can use the confirmed intent, feature designs, and engineering facts to support the next iteration.
+Its goal is not to let a model replace engineering judgment. Instead, through progressive discovery, it helps teams turn a project's Intent into domain understanding, architectural decisions, implementation changes, and usable outcomes. Along the way, it preserves traceable Artifacts, Decisions, and governance records. As a project evolves, AI can use the confirmed intent, feature designs, and engineering facts to support the next iteration.
 
 The aim is to keep a project's functionality, design, and code comparable, readable, and understandable over time—rather than allowing repeated AI-assisted iterations to erode its boundaries, context, and maintainability.
 
@@ -11,6 +11,7 @@ The aim is to keep a project's functionality, design, and code comparable, reada
 * **Faithful Intent representation**: The system records goals, constraints, and context that users have provided or explicitly confirmed. An Agent's inferences, assumptions, or technical preferences must never be represented as user facts.
 * **Declarative, autonomous Workflows**: Workflows, Stages, Steps, Artifacts, and Gates are defined as declarations. Kernel advances only declared paths; Agents cannot alter routing or bypass governance.
 * **Stage Artifact first**: Stages hand off governed Stage Artifacts, rather than relying on chat context, prompts, or model memory.
+* **Controlled project Bases**: An Artifact answers the current Intent; a Stage-owned Base is the pinned project-level accepted-knowledge snapshot. Only the Kernel can admit verified Artifacts through the Stage's controlled merge contract.
 * **Traceable verification**: Important requirements, Decisions, Artifacts, and Evidence should have explicit relationships so that later solutions, code, and verification results can be traced to their basis.
 * **Platform neutrality**: Kernel is not tied to a particular IDE or model. Different hosts connect through the MCP Bridge and use their own Agents, models, and interaction surfaces.
 
@@ -44,9 +45,9 @@ Specification (S) → Solution (O) → Implementation (L) → Verification (V) �
 | **Verification** | Demonstrate that the implementation satisfies the accepted Specification and Solution. |
 | **Evolution** | Manage the next iteration using feedback, runtime facts, and new Intent. |
 
-Each Stage begins with input Artifacts and forms a Draft during its work. A Draft becomes a handoff-ready Stage Artifact only after it passes the applicable Gate.
+Each Stage begins with input Artifacts and explicitly declared, pinned Base dependencies, then forms a Draft during its work. A Draft becomes a handoff-ready Stage Artifact only after it passes the applicable Gate. The verified Artifact, new immutable Base snapshot, independent provenance ledger entries, and downstream handoff references publish together through a Completion Manifest.
 
-> **Current status:** The MVP currently implements only the minimal, single-Stage Specification loop. The remaining Stages are part of the overall architecture and roadmap, but are not yet executable flows.
+> **Current status:** The MVP executes Specification and Solution sequentially for the integration-test Workflow. Implementation, Verification, and Evolution remain declared architecture and roadmap stages rather than complete executable flows.
 
 ## Core Concepts
 
@@ -56,6 +57,8 @@ Each Stage begins with input Artifacts and forms a Draft during its work. A Draf
 | **Workflow** | A path defining the Stages that a piece of work passes through. |
 | **Stage** | A controlled unit of work that declares its inputs, outputs, and internal Step graph. |
 | **Artifact** | An identifiable, reviewable, traceable engineering record. |
+| **Base** | A Stage-owned project-level accepted-knowledge snapshot, with logical version and content digest. |
+| **Completion Manifest** | The atomic publication record tying verified Artifacts, a new Base snapshot, provenance ledger entries, and downstream handoff together. |
 | **Draft** | A working Artifact that has not yet passed its applicable Gate. |
 | **Gate** | A deterministic governance rule executed by Kernel to decide whether an Artifact may be handed off. |
 | **Run** | A traceable, pausable, resumable controlled execution. |
@@ -68,7 +71,7 @@ After completing IDE integration, start the minimal Specification loop from an I
 /intent test Design an application for managing gym member classes and store revenue statistics.
 ```
 
-This Command creates a Run. The IDE Agent forms a Specification Draft from the work request returned by Kernel. If information is incomplete, it asks clarifying questions. Once semantic review and the Gate pass, the Run produces a handoff-ready Specification Artifact.
+This Command starts the ordered Specification → Solution Workflow. Each Stage may pause for clarification and resumes only that same Stage. Once a Stage's review and Gates pass, its governed Artifact and the exact updated Base snapshot become read-only inputs to the next declared Stage. A downstream Artifact/Base conflict terminates that Run as `conflicted`; it never rolls back or silently starts another process.
 
 A future new-feature entry point will use the same form:
 

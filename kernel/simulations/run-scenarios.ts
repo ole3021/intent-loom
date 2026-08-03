@@ -1,6 +1,12 @@
 import { rm } from "node:fs/promises";
 import type { JsonObject } from "../core/types.ts";
-import { Kernel, writeWorkspaceText } from "../index.ts";
+import {
+	confirmationRef,
+	INTERACTION_REQUEST_SCHEMA_VERSION,
+	INTERACTION_RESPONSE_SCHEMA_VERSION,
+	Kernel,
+	writeWorkspaceText,
+} from "../index.ts";
 import type { KernelAdapters } from "../ports/adapters.ts";
 import {
 	createSpecificationMvpDefinitionRoot,
@@ -54,7 +60,7 @@ async function main() {
 		(clarifiedDraft.decisions as JsonObject[]).push({
 			id: "DEC-001",
 			statement: "只通知任务负责人，不向整个项目广播",
-			sourceRefs: ["input-intent"],
+			sourceRefs: [confirmationRef("notification-scope", "scope")],
 		});
 		const clarification = await kernel.start(
 			"workflow/specification-mvp",
@@ -69,8 +75,8 @@ async function main() {
 					],
 					"semantic-review": [
 						{
-							result: { requiresClarification: true },
-							interaction: {
+							clarificationRequest: {
+								schemaVersion: INTERACTION_REQUEST_SCHEMA_VERSION,
 								id: "notification-scope",
 								title: "确认通知范围",
 								questions: [
@@ -87,13 +93,14 @@ async function main() {
 								],
 							},
 						},
-						{ result: { requiresClarification: false } },
+						{ result: { reviewDisposition: "accepted" } },
 					],
 				},
 				{
 					clarification: [
 						{
 							response: {
+								schemaVersion: INTERACTION_RESPONSE_SCHEMA_VERSION,
 								requestId: "notification-scope",
 								answers: { scope: "assignee" },
 							},
@@ -108,7 +115,7 @@ async function main() {
 			{ originalRequest: "允许忘记密码的用户通过邮件重置密码。" },
 			adapters({
 				"form-draft": [specificationOutput(gateRejectedDraft())],
-				"semantic-review": [{ result: { requiresClarification: false } }],
+				"semantic-review": [{ result: { reviewDisposition: "accepted" } }],
 			}),
 			{ maxSteps: 5 },
 		);
@@ -122,7 +129,7 @@ async function main() {
 			{ originalRequest: "患者应在门诊预约前 24 小时收到一次提醒。" },
 			adapters({
 				"form-draft": [specificationOutput(directSuccessDraft)],
-				"semantic-review": [{ result: { requiresClarification: false } }],
+				"semantic-review": [{ result: { reviewDisposition: "accepted" } }],
 			}),
 		);
 

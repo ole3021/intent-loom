@@ -1,6 +1,7 @@
 import type {
 	AgentExecutionOutput,
 	AgentStep,
+	ClarificationExecutionContext,
 	InteractionExecutionContext,
 	InteractionExecutionOutput,
 	StepExecutionContext,
@@ -16,7 +17,7 @@ export interface AgentAdapter {
 /** Runtime boundary for collecting the response required by an Interaction Step. */
 export interface InteractionAdapter {
 	execute(
-		context: InteractionExecutionContext,
+		context: InteractionExecutionContext | ClarificationExecutionContext,
 	): Promise<InteractionExecutionOutput> | InteractionExecutionOutput;
 }
 

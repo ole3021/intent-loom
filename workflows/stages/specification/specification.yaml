@@ -12,6 +12,11 @@ outputs:
   specification:
     artifactRef: artifact/output-specification
 
+base:
+  ref: base/specification
+  mergeContractRef: kernel.base-merge/provisional-artifact-collection
+baseDependencies: []
+
 # Kernel advances this declared graph. Each Step binds only the resources it needs.
 controller: kernel
 startStep: form-draft
@@ -23,33 +28,19 @@ steps:
       - specification
     description: 将 Intent 与已确认信息整理为 Specification Draft。
     next: semantic-review
-    onFailure: failed
 
   - id: semantic-review
     type: agent
     agentRef: agent/semantic-reviewer
     description: 审查 Draft 的语义完整性、歧义与可验证性。
     result:
-      requiresClarification: boolean
-    interactionOutput:
-      requiredWhen: requiresClarification == true
-    next: review-decision
-    onFailure: failed
-
-  - id: review-decision
-    type: decision
-    sourceStep: semantic-review
-    cases:
-      - when: requiresClarification == true
-        next: clarification
-    default: quality-gate
-
-  - id: clarification
-    type: interaction
-    requestFrom: semantic-review
-    description: 形成问题并等待用户回答或确认。
-    next: form-draft
-    onFailure: failed
+      reviewDisposition: string
+    clarificationOutput:
+      resume: form-draft
+    review:
+      accepted: quality-gate
+      needsRevision: form-draft
+    next: quality-gate
 
   - id: quality-gate
     type: gate
@@ -57,13 +48,4 @@ steps:
     description: 校验 Draft 是否满足交接给 Solution 的确定性条件。
     result:
       verified: boolean
-    next: gate-decision
-    onFailure: failed
-
-  - id: gate-decision
-    type: decision
-    sourceStep: quality-gate
-    cases:
-      - when: verified == true
-        next: complete
-    default: form-draft
+    next: complete

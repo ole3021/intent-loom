@@ -30,7 +30,12 @@ async function evaluate(draft: JsonObject) {
 		output ? definition.artifacts[output.artifactRef] : undefined
 	)?.definition;
 	if (!artifact) throw new Error("Fixture output Artifact is unavailable");
-	return new GateRunner(rules).evaluate(gate.definition, draft, artifact);
+	return new GateRunner(rules).evaluate(gate.definition, draft, artifact, {
+		"input-intent": {
+			schemaVersion: "intent-loom.source/input-intent/v1",
+			ref: "input-intent",
+		},
+	});
 }
 
 function failedRule(
@@ -79,6 +84,23 @@ describe("Specification Gate Rules", () => {
 		expect(
 			failedRule(gateResult, "kernel.rule/reference-integrity")?.reasons,
 		).toContain("intentRef references missing identity INT-missing");
+	});
+
+	test("reference-integrity rejects an unmaterialized confirmation source", async () => {
+		const draft = validDraft();
+		(draft.decisions as JsonObject[]).push({
+			id: "DEC-001",
+			statement: "用户确认使用完整范围",
+			sourceRefs: ["confirmation/missing/scope"],
+		});
+		const gateResult = await evaluate(draft);
+
+		expect(gateResult.verified).toBe(false);
+		expect(
+			failedRule(gateResult, "kernel.rule/reference-integrity")?.reasons,
+		).toContain(
+			"sourceRefs contains unresolved source confirmation/missing/scope",
+		);
 	});
 
 	test("traceability does not invent a pass when source data is absent", async () => {

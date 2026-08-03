@@ -159,18 +159,11 @@ const identityIntegrity: KernelRule = {
 	},
 };
 
-function sourceRefIsExternal(value: string, decisionIds: Set<string>): boolean {
-	return (
-		value === "input-intent" ||
-		value === "intent-input" ||
-		value.startsWith("input-intent#") ||
-		value.startsWith("attachment/") ||
-		value.startsWith("reference/") ||
-		value.startsWith("confirmation/") ||
-		value === "decision" ||
-		value.startsWith("decision/") ||
-		decisionIds.has(value)
-	);
+function sourceRefIsAvailable(
+	value: string,
+	sources: Record<string, JsonObject>,
+): boolean {
+	return Object.hasOwn(sources, value);
 }
 
 const referenceIntegrity: KernelRule = {
@@ -179,7 +172,7 @@ const referenceIntegrity: KernelRule = {
 	validateConfig(config) {
 		assertNoConfig(config, this.ref);
 	},
-	evaluate({ draft }) {
+	evaluate({ draft, sources }) {
 		const reasons: string[] = [];
 		const objects = allObjects(draft);
 		const ids = new Set(
@@ -188,12 +181,6 @@ const referenceIntegrity: KernelRule = {
 				.filter(
 					(id): id is string => typeof id === "string" && id.trim() !== "",
 				),
-		);
-		const decisionIds = new Set(
-			(Array.isArray(draft.decisions) ? draft.decisions : [])
-				.filter(isObject)
-				.map(({ id }) => id)
-				.filter((id): id is string => typeof id === "string"),
 		);
 		const localSingleFields = ["intentRef"];
 		const localArrayFields = [
@@ -230,7 +217,7 @@ const referenceIntegrity: KernelRule = {
 					reasons.push("sourceRefs must be a string array");
 				} else {
 					for (const ref of refs) {
-						if (!ids.has(ref) && !sourceRefIsExternal(ref, decisionIds)) {
+						if (!ids.has(ref) && !sourceRefIsAvailable(ref, sources)) {
 							reasons.push(`sourceRefs contains unresolved source ${ref}`);
 						}
 					}

@@ -1,4 +1,7 @@
 export * from "./artifacts/instance-validator.ts";
+export * from "./base/merge-contracts.ts";
+export * from "./contracts/conflict.ts";
+export * from "./contracts/interaction.ts";
 export * from "./core/errors.ts";
 export * from "./core/types.ts";
 export * from "./definitions/resolver.ts";

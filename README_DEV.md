@@ -6,8 +6,8 @@ user-facing documentation.
 
 ## Repository workspace
 
-- `deliverables/core` contains the publishable `@intent-loom/core` package.
-- `deliverables/cli` contains the publishable `@intent-loom/cli` executable.
+- `packages/core` contains the publishable `@intent-loom/core` package.
+- `packages/cli` contains the publishable `@intent-loom/cli` executable.
 
 Bun provides the repository development toolchain, dependency installation,
 workspace links, tests, and CLI bundling. Published core and CLI artifacts run
@@ -20,10 +20,12 @@ linting. TypeScript performs semantic type checking.
 Development requires Bun 1.3.14 and Node.js 22 or newer. Bun drives the
 repository workflow; Node.js validates the runtime used by published artifacts.
 
-Install dependencies from the repository root:
+Install dependencies from the repository root. Bun is the only supported package manager;
+do not use pnpm, npm, or Yarn because they do not share this repository's lockfile and
+workspace resolution:
 
 ```bash
-bun install
+bun install --frozen-lockfile
 ```
 
 ## Development workflow
@@ -73,7 +75,7 @@ bun run test
 bun run build
 ```
 
-Build one deliverable and its dependencies:
+Build one package and its dependencies:
 
 ```bash
 bun run --filter @intent-loom/core build
@@ -83,7 +85,7 @@ bun run --filter @intent-loom/cli build
 After building, run the CLI directly:
 
 ```bash
-node ./deliverables/cli/dist/index.js
+node ./packages/cli/dist/index.js
 ```
 
 ## Command responsibilities

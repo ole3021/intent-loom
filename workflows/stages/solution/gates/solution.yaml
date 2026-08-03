@@ -1,0 +1,9 @@
+schemaVersion: intent-loom.gate/v2
+id: solution
+description: 校验 Solution Artifact 是否满足最小结构与身份条件。
+appliesTo:
+  stageRef: stage/solution
+  output: solution
+rules:
+  - ruleRef: kernel.rule/schema-conformance
+  - ruleRef: kernel.rule/identity-integrity

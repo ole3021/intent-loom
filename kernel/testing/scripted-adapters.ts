@@ -2,6 +2,7 @@ import { InteractionRequiredError, KernelError } from "../core/errors.ts";
 import type {
 	AgentExecutionOutput,
 	AgentStep,
+	ClarificationExecutionContext,
 	InteractionExecutionContext,
 	InteractionExecutionOutput,
 	StepExecutionContext,
@@ -19,7 +20,7 @@ export type ScriptedInteractionValue =
 	| InteractionExecutionOutput
 	| Error
 	| ((
-			context: InteractionExecutionContext,
+			context: InteractionExecutionContext | ClarificationExecutionContext,
 	  ) => Promise<InteractionExecutionOutput> | InteractionExecutionOutput);
 
 export class ScriptedAgentAdapter implements AgentAdapter {
@@ -56,9 +57,11 @@ export class ScriptedInteractionAdapter implements InteractionAdapter {
 	}
 
 	async execute(
-		context: InteractionExecutionContext,
+		context: InteractionExecutionContext | ClarificationExecutionContext,
 	): Promise<InteractionExecutionOutput> {
-		const value = this.scripts.get(context.step.id)?.shift();
+		const value =
+			this.scripts.get(context.step.id)?.shift() ??
+			this.scripts.get("clarification")?.shift();
 		if (!value) {
 			throw new InteractionRequiredError(
 				`Step ${context.step.id} is waiting for a controlled user answer`,

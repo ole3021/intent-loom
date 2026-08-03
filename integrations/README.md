@@ -17,7 +17,7 @@ For verification from this source checkout, build and link Core once:
 
 ```bash
 bun run --filter @intent-loom/core build
-cd deliverables/core
+cd packages/core
 npm link
 ```
 

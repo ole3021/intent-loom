@@ -1,5 +1,24 @@
+import type { ConflictReport } from "../contracts/conflict.ts";
+import type {
+	ConfirmationRecord,
+	InteractionRequest,
+	InteractionResponse,
+} from "../contracts/interaction.ts";
+
+export type {
+	ConflictQuestion,
+	ConflictReport,
+} from "../contracts/conflict.ts";
+export type {
+	ConfirmationRecord,
+	InteractionOption,
+	InteractionQuestion,
+	InteractionRequest,
+	InteractionResponse,
+} from "../contracts/interaction.ts";
+
 export type JsonObject = Record<string, unknown>;
-export type StepType = "agent" | "interaction" | "decision" | "gate";
+export type StepType = "agent" | "interaction" | "gate";
 export type ResultFieldType =
 	| "boolean"
 	| "string"
@@ -12,6 +31,30 @@ export type ResultContract = Record<string, ResultFieldType>;
 export interface InteractionOutputContract {
 	/** Condition on this Step's declared Result that makes the request mandatory. */
 	requiredWhen?: string;
+}
+
+/** Declares the Author Step resumed after the Kernel completes clarification. */
+export interface ClarificationOutputContract {
+	resume: string;
+}
+
+export type ReviewDisposition = "accepted" | "needsRevision";
+
+/** Standard Review dispositions and their controlled destinations. */
+export interface ReviewRouting {
+	accepted: string;
+	needsRevision?: string;
+}
+
+/** Enables a Review Agent to terminate with a structured conflict report. */
+export interface ConflictOutputContract {
+	enabled: true;
+}
+
+export interface PendingClarification {
+	sourceStep: string;
+	resumeStep: string;
+	request: InteractionRequest;
 }
 
 export interface WorkflowDefinition {
@@ -69,41 +112,15 @@ export interface AgentStep {
 	artifactOutputs: string[];
 	/** Optional Interaction Request emitted alongside this Step's Result. */
 	interactionOutput?: InteractionOutputContract;
+	/** Optional Kernel-managed clarification subflow, separate from Review disposition. */
+	clarificationOutput?: ClarificationOutputContract;
+	/** Standard Review dispositions and their controlled destinations. */
+	review?: ReviewRouting;
+	/** Optional terminal conflict report, separate from Review and clarification. */
+	conflictOutput?: ConflictOutputContract;
 	description?: string;
 	result?: ResultContract;
 	next: string;
-	onFailure: string;
-}
-
-export type InteractionQuestionKind =
-	| "text"
-	| "single-select"
-	| "multi-select"
-	| "confirm";
-
-export interface InteractionOption {
-	label: string;
-	value: string;
-}
-
-export interface InteractionQuestion {
-	id: string;
-	prompt: string;
-	kind: InteractionQuestionKind;
-	options?: InteractionOption[];
-	required?: boolean;
-}
-
-/** A host-neutral request that an IDE may render as text or native controls. */
-export interface InteractionRequest {
-	id: string;
-	title?: string;
-	questions: InteractionQuestion[];
-}
-
-export interface InteractionResponse {
-	requestId: string;
-	answers: Record<string, unknown>;
 }
 
 export interface AgentArtifactSubmissionContract {
@@ -112,12 +129,33 @@ export interface AgentArtifactSubmissionContract {
 	instanceExample?: JsonObject;
 }
 
+export interface AgentInteractionSubmissionContract {
+	requiredWhen?: string;
+	requestSchema: JsonObject;
+	requestExample: InteractionRequest;
+}
+
+export interface AgentClarificationSubmissionContract {
+	requestSchema: JsonObject;
+	requestExample: InteractionRequest;
+}
+
+export interface AgentConflictSubmissionContract {
+	reportSchema: JsonObject;
+	reportExample: ConflictReport;
+}
+
 export interface AgentSubmissionContract {
 	schemaVersion: "intent-loom.agent-output/v1";
 	/** Exact value contract for every slot accepted under `output.artifacts`. */
 	artifacts: Record<string, AgentArtifactSubmissionContract>;
 	result?: ResultContract;
-	interactionOutput?: InteractionOutputContract;
+	/** Exact Interaction Request accepted under `output.interaction`. */
+	interaction?: AgentInteractionSubmissionContract;
+	/** Versioned request accepted instead of a Review disposition. */
+	clarificationRequest?: AgentClarificationSubmissionContract;
+	/** Versioned terminal conflict report accepted instead of Review or clarification. */
+	conflictReport?: AgentConflictSubmissionContract;
 }
 
 /** A host-neutral request for an IDE Agent to execute one declared Agent Step. */
@@ -130,6 +168,10 @@ export interface AgentWorkRequest {
 	instructions: string;
 	skills: Record<string, string>;
 	input: JsonObject;
+	/** Pinned project-level Base owned by this Stage. */
+	ownedBase: BaseSnapshot;
+	/** Pinned read-only Bases explicitly declared by this Stage. */
+	referenceBases: Record<string, BaseSnapshot>;
 	/** Current unverified Stage outputs, keyed by the declared output slot. */
 	drafts: Record<string, JsonObject>;
 	/** Schemas for every named Stage output available to this Agent. */
@@ -138,6 +180,8 @@ export interface AgentWorkRequest {
 	gates: Record<string, GateDefinition>;
 	/** Latest rejected Gate results for outputs this Step may revise. */
 	gateFeedback?: Record<string, GateResult>;
+	/** Explicit user confirmations available as stable Artifact source references. */
+	confirmations: Record<string, ConfirmationRecord>;
 	/** Correctable errors from the most recent submission to this Agent Step. */
 	submissionErrors?: string[];
 	submissionContract: AgentSubmissionContract;
@@ -151,20 +195,6 @@ export interface InteractionStep {
 	description?: string;
 	result?: ResultContract;
 	next: string;
-	onFailure: string;
-}
-
-export interface DecisionCase {
-	when: string;
-	next: string;
-}
-
-export interface DecisionStep {
-	id: string;
-	type: "decision";
-	sourceStep: string;
-	cases: DecisionCase[];
-	default: string;
 }
 
 export interface GateStep {
@@ -174,10 +204,9 @@ export interface GateStep {
 	description?: string;
 	result?: ResultContract;
 	next: string;
-	onFailure: string;
 }
 
-export type StageStep = AgentStep | InteractionStep | DecisionStep | GateStep;
+export type StageStep = AgentStep | InteractionStep | GateStep;
 
 export interface StageDefinition {
 	schemaVersion: "intent-loom.stage/v1";
@@ -185,6 +214,10 @@ export interface StageDefinition {
 	description?: string;
 	inputs: Record<string, { artifactRef: string }>;
 	outputs: Record<string, { artifactRef: string }>;
+	/** Project-level Base controlled exclusively by this Stage. */
+	base: { ref: string; mergeContractRef: string };
+	/** Read-only Base dependencies explicitly available to this Stage. */
+	baseDependencies: string[];
 	controller: "kernel";
 	startStep: string;
 	steps: StageStep[];
@@ -220,10 +253,131 @@ export interface RuleSnapshot {
 	digest: string;
 }
 
-export interface RunDefinition {
+export interface BaseSnapshot {
+	schemaVersion: "intent-loom.base/v1";
+	baseRef: string;
+	ownerStageRef: string;
+	version: number;
+	/** Opaque project-level document produced by the pinned merge contract. */
+	document: JsonObject;
+	contentDigest: string;
+	createdAt: string;
+}
+
+export interface BaseMergeContractSnapshot {
+	ref: string;
+	version: string;
+	digest: string;
+}
+
+export interface BaseMergeArtifact {
+	id: string;
+	output: string;
+	artifactRef: string;
+	value: JsonObject;
+	contentDigest: string;
+}
+
+export interface BaseMergeContext {
+	baseRef: string;
+	ownerStageRef: string;
+	current: Readonly<BaseSnapshot>;
+	artifacts: ReadonlyArray<BaseMergeArtifact>;
+	runId: string;
+	intent: Readonly<JsonObject>;
+}
+
+/** Composition extension point; Kernel retains verification, admission, and persistence authority. */
+export interface BaseMergeContract {
+	ref: string;
+	version: string;
+	merge(context: BaseMergeContext): Promise<JsonObject> | JsonObject;
+}
+
+export interface BaseMergeLedgerEntry {
+	schemaVersion: "intent-loom.base-merge-ledger-entry/v1";
+	id: string;
+	baseRef: string;
+	baseVersion: number;
+	baseDigest: string;
+	mergeContract: BaseMergeContractSnapshot;
+	artifact: {
+		id: string;
+		output: string;
+		ref: string;
+		version: number;
+		digest: string;
+		path: string;
+	};
+	intent: {
+		ref: string;
+		version: number;
+		digest: string;
+	};
+	sourceRunId: string;
+	manifest: { id: string; path: string };
+	incorporatedAt: string;
+}
+
+export interface CompletionManifest {
+	schemaVersion: "intent-loom.completion-manifest/v1";
+	id: string;
+	runId: string;
+	workflowRef: string;
+	stageRef: string;
+	artifacts: Array<{
+		id: string;
+		output: string;
+		ref: string;
+		version: number;
+		digest: string;
+		path: string;
+	}>;
+	base: {
+		ref: string;
+		version: number;
+		digest: string;
+		path: string;
+	};
+	ledgerEntries: Array<{ id: string; digest: string; path: string }>;
+	handoff: {
+		artifactIds: string[];
+		baseRef: string;
+		baseVersion: number;
+		baseDigest: string;
+	};
+	publishedAt: string;
+}
+
+/** Immutable lifecycle record; RunRecord remains the current-state projection. */
+export interface RunEvent {
+	schemaVersion: "intent-loom.run-event/v1";
+	sequence: number;
+	type:
+		| "run-created"
+		| "step-transitioned"
+		| "run-waiting"
+		| "stage-published"
+		| "run-conflicted"
+		| "run-failed";
+	at: string;
+	stageRef: string;
+	stepId?: string;
+	details?: JsonObject;
+}
+
+export interface PinnedBaseSnapshots {
+	owned: BaseSnapshot;
+	dependencies: Record<string, BaseSnapshot>;
+}
+
+/** Immutable declarations resolved before project Base snapshots are pinned. */
+export interface ResolvedRunDefinition {
 	schemaVersion: "intent-loom.run-definition/v2";
 	id: string;
 	createdAt: string;
+	/** Zero-based position in the Workflow's ordered stages list. */
+	stageIndex: number;
 	workflow: LoadedDefinition<WorkflowDefinition>;
 	stage: LoadedDefinition<StageDefinition>;
 	artifacts: Record<string, LoadedDefinition<ArtifactDefinition>>;
@@ -231,6 +385,12 @@ export interface RunDefinition {
 	agents: Record<string, LoadedDefinition<AgentDefinition>>;
 	skills: Record<string, LoadedDefinition<SkillDefinition>>;
 	rules: RuleSnapshot[];
+	baseMergeContract: BaseMergeContractSnapshot;
+}
+
+/** Complete persisted Run Definition, including exact project Base snapshots. */
+export interface RunDefinition extends ResolvedRunDefinition {
+	baseSnapshots: PinnedBaseSnapshots;
 }
 
 export interface RuleResult {
@@ -251,6 +411,18 @@ export interface RevisionGuardState {
 	lastRejectedAt: string;
 }
 
+export interface SubmissionRejection {
+	sequence: number;
+	stepId: string;
+	submissionType: "agent" | "interaction";
+	error: {
+		code: string;
+		message: string;
+		details?: JsonObject;
+	};
+	at: string;
+}
+
 export interface StepExecutionResult {
 	sequence: number;
 	stepId: string;
@@ -260,6 +432,7 @@ export interface StepExecutionResult {
 	error?: {
 		code: string;
 		message: string;
+		details?: JsonObject;
 	};
 	startedAt: string;
 	finishedAt: string;
@@ -269,17 +442,16 @@ export interface RunTransition {
 	sequence: number;
 	from: string;
 	to: string;
-	reason:
-		| "success"
-		| "failure"
-		| "decision-case"
-		| "decision-default"
-		| "complete"
-		| "failed";
+	reason: "success" | "complete" | "failed" | "conflict";
 	at: string;
 }
 
-export type RunStatus = "running" | "waiting" | "completed" | "failed";
+export type RunStatus =
+	| "running"
+	| "waiting"
+	| "completed"
+	| "conflicted"
+	| "failed";
 
 export interface RunRecord {
 	schemaVersion: "intent-loom.run/v2";
@@ -297,8 +469,21 @@ export interface RunRecord {
 	gateResults: Record<string, GateResult>;
 	/** Persistent non-convergence state keyed by governed output slot. */
 	revisionGuards: Record<string, RevisionGuardState>;
+	/** Retryable host submissions rejected before a Step could advance. */
+	submissionRejections: SubmissionRejection[];
+	/** User-confirmed answers keyed by their stable `confirmation/...` source ref. */
+	confirmations: Record<string, ConfirmationRecord>;
+	/** Updated owning Base snapshot, present only after successful completion. */
+	updatedBase?: BaseSnapshot;
+	/** Coordinated publication record for Artifacts, Base, and provenance ledger. */
+	completionManifest?: CompletionManifest;
+	/** Terminal user-facing conflict, distinct from clarification and failure. */
+	conflictReport?: ConflictReport;
+	conflictReportPath?: string;
 	pendingAgentWork?: AgentWorkRequest;
 	pendingInteraction?: InteractionRequest;
+	/** Kernel-managed clarification awaiting a response before the owner Stage resumes. */
+	pendingClarification?: PendingClarification;
 	status: RunStatus;
 	failureCode?: string;
 	failureReason?: string;
@@ -311,6 +496,8 @@ export interface AgentExecutionOutput {
 	artifacts?: Record<string, JsonObject>;
 	result?: JsonObject;
 	interaction?: InteractionRequest;
+	clarificationRequest?: InteractionRequest;
+	conflictReport?: ConflictReport;
 }
 
 export interface InteractionExecutionOutput {
@@ -329,9 +516,17 @@ export interface InteractionExecutionContext
 	request: InteractionRequest;
 }
 
+export interface ClarificationExecutionContext
+	extends StepExecutionContext<AgentStep> {
+	request: InteractionRequest;
+	resumeStep: string;
+}
+
 export interface RuleContext {
 	draft: JsonObject;
 	artifact: ArtifactDefinition;
+	/** Materialized source records available to this Run, keyed by stable ref. */
+	sources: Record<string, JsonObject>;
 	config?: JsonObject;
 }
 
@@ -346,4 +541,5 @@ export interface KernelRule {
 export interface RunOutcome {
 	run: RunRecord;
 	artifacts?: Record<string, JsonObject>;
+	baseSnapshot?: BaseSnapshot;
 }

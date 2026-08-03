@@ -1,4 +1,4 @@
-# Current command target for feature work while the Kernel supports one Stage.
+# Current feature command target; this Workflow intentionally contains one Stage.
 schemaVersion: intent-loom.workflow/v1
 id: feature-specification
 description: 将新功能的 Intent 推进到可交接的 Specification Artifact。

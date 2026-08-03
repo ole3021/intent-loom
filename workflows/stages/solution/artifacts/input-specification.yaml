@@ -1,0 +1,6 @@
+schemaVersion: intent-loom.artifact/v1alpha3
+id: input-specification
+kind: SpecificationArtifact
+instanceSchema:
+  type: object
+  additionalProperties: true

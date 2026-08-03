@@ -3,8 +3,15 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import * as z from "zod/v4";
-import { IntentService } from "../deliverables/core/runtime/intent-service.ts";
-import type { InteractionResponse, JsonObject } from "../kernel/index.ts";
+import {
+	conflictReportSchema,
+	type InteractionResponse,
+	interactionRequestSchema,
+	interactionResponseSchema,
+	type JsonObject,
+	KernelError,
+} from "../kernel/index.ts";
+import { IntentService } from "../packages/core/runtime/intent-service.ts";
 
 function toolResult(value: JsonObject) {
 	return {
@@ -15,9 +22,19 @@ function toolResult(value: JsonObject) {
 
 function toolError(error: unknown) {
 	const message = error instanceof Error ? error.message : String(error);
+	const structuredContent = {
+		error: {
+			code: error instanceof KernelError ? error.code : "MCP_TOOL_FAILED",
+			message,
+			...(error instanceof KernelError && error.details
+				? { details: error.details }
+				: {}),
+		},
+	};
 	return {
 		isError: true,
 		content: [{ type: "text" as const, text: message }],
+		structuredContent,
 	};
 }
 
@@ -52,7 +69,7 @@ server.registerTool(
 	{
 		title: "Submit Agent Work",
 		description:
-			"Submits an intent-loom.agent-output/v1 envelope with named artifacts and/or a Result.",
+			"Submits an intent-loom.agent-output/v1 envelope with named artifacts, a Result, a standalone clarification request, or a terminal conflict report.",
 		inputSchema: {
 			runId: z.string().min(1),
 			stepId: z.string().min(1),
@@ -62,21 +79,19 @@ server.registerTool(
 						.record(z.string().min(1), z.record(z.string(), z.unknown()))
 						.optional(),
 					result: z.record(z.string(), z.unknown()).optional(),
-					interaction: z
-						.object({
-							id: z.string().min(1),
-							title: z.string().min(1).optional(),
-							questions: z.array(z.unknown()).min(1),
-						})
-						.optional(),
+					interaction: interactionRequestSchema.optional(),
+					clarificationRequest: interactionRequestSchema.optional(),
+					conflictReport: conflictReportSchema.optional(),
 				})
 				.strict()
 				.refine(
 					(output) =>
 						output.artifacts !== undefined ||
 						output.result !== undefined ||
-						output.interaction !== undefined,
-					"Agent output must contain artifacts, result, or interaction",
+						output.interaction !== undefined ||
+						output.clarificationRequest !== undefined ||
+						output.conflictReport !== undefined,
+					"Agent output must contain artifacts, result, interaction, clarificationRequest, or conflictReport",
 				),
 		},
 	},
@@ -99,10 +114,7 @@ server.registerTool(
 			"Submits explicit user answers for a pending Interaction and returns the next host request.",
 		inputSchema: {
 			runId: z.string().min(1),
-			response: z.object({
-				requestId: z.string().min(1),
-				answers: z.record(z.string(), z.unknown()),
-			}),
+			response: interactionResponseSchema,
 		},
 	},
 	async ({ runId, response }) => {
@@ -127,6 +139,23 @@ server.registerTool(
 	async ({ runId }) => {
 		try {
 			return toolResult(await service.status(runId));
+		} catch (error) {
+			return toolError(error);
+		}
+	},
+);
+
+server.registerTool(
+	"lineage",
+	{
+		title: "Read Intent Loom Run Lineage",
+		description:
+			"Returns the Stage handoff provenance, lifecycle events, and published Artifact references for a Run.",
+		inputSchema: { runId: z.string().min(1) },
+	},
+	async ({ runId }) => {
+		try {
+			return toolResult(await service.lineage(runId));
 		} catch (error) {
 			return toolError(error);
 		}

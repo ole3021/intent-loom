@@ -1,4 +1,18 @@
 import { validateArtifactInstance } from "../artifacts/instance-validator.ts";
+import { validateBaseMergeContractSnapshot } from "../base/merge-contracts.ts";
+import {
+	conflictReportExample,
+	conflictReportJsonSchema,
+	parseConflictReport,
+} from "../contracts/conflict.ts";
+import {
+	confirmationsFromResponse,
+	contractIssues,
+	interactionRequestExample,
+	interactionRequestJsonSchema,
+	parseInteractionRequest,
+	parseInteractionResponse,
+} from "../contracts/interaction.ts";
 import {
 	AgentSubmissionError,
 	AgentWorkRequiredError,
@@ -10,10 +24,14 @@ import {
 import type {
 	AgentExecutionOutput,
 	AgentWorkRequest,
+	BaseMergeArtifact,
+	BaseMergeContract,
+	ConflictReport,
 	GateResult,
 	InteractionRequest,
 	InteractionResponse,
 	JsonObject,
+	ReviewDisposition,
 	RunDefinition,
 	RunOutcome,
 	RunRecord,
@@ -29,11 +47,45 @@ function isObject(value: unknown): value is JsonObject {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function errorDetails(error: unknown): { code: string; message: string } {
+function errorDetails(error: unknown): {
+	code: string;
+	message: string;
+	details?: JsonObject;
+} {
 	return {
 		code: error instanceof KernelError ? error.code : "STEP_EXECUTION_FAILED",
 		message: errorMessage(error),
+		...(error instanceof KernelError && error.details
+			? { details: error.details }
+			: {}),
 	};
+}
+
+function contractError(
+	label: string,
+	error: unknown,
+): { message: string; details?: JsonObject } {
+	const issues = contractIssues(error);
+	if (issues.length === 0) return { message: errorMessage(error) };
+	const issueSummary = issues
+		.map(({ path, message }) => `${label}.${path}: ${message}`)
+		.join("; ");
+	return {
+		message: issueSummary,
+		details: {
+			contract: label,
+			issues,
+		},
+	};
+}
+
+function interactionResponseError(path: string, message: string): KernelError {
+	return new KernelError("INVALID_INTERACTION_RESPONSE", message, {
+		details: {
+			contract: "response",
+			issues: [{ path, code: "invalid_answer", message }],
+		},
+	});
 }
 
 function assertAllowedKeys(
@@ -56,18 +108,42 @@ function fieldMatches(value: unknown, type: string): boolean {
 	return typeof value === type;
 }
 
+function runSources(run: RunRecord): Record<string, JsonObject> {
+	return {
+		"input-intent": {
+			schemaVersion: "intent-loom.source/input-intent/v1",
+			ref: "input-intent",
+			value: structuredClone(run.input),
+		},
+		...Object.fromEntries(
+			Object.entries(run.confirmations).map(([ref, confirmation]) => [
+				ref,
+				structuredClone(confirmation) as unknown as JsonObject,
+			]),
+		),
+	};
+}
+
 function validateResultContract(
 	step: StageStep,
 	output: JsonObject | undefined,
+	options: { optional?: boolean; omittedFields?: string[] } = {},
 ): void {
-	if (step.type === "decision" || !step.result) return;
+	if (!step.result) return;
 	if (!output) {
+		if (options.optional) return;
 		throw new KernelError(
 			"INVALID_STEP_RESULT",
 			`Step ${step.id} did not return its declared Result`,
 		);
 	}
 	for (const [field, type] of Object.entries(step.result)) {
+		if (
+			output[field] === undefined &&
+			(options.optional || options.omittedFields?.includes(field))
+		) {
+			continue;
+		}
 		if (!fieldMatches(output[field], type)) {
 			throw new KernelError(
 				"INVALID_STEP_RESULT",
@@ -88,6 +164,7 @@ function validateResultContract(
 function validateAgentOutput(
 	step: Extract<StageStep, { type: "agent" }>,
 	value: unknown,
+	definition: RunDefinition,
 ): AgentExecutionOutput {
 	if (!isObject(value)) {
 		throw new AgentSubmissionError(
@@ -98,7 +175,9 @@ function validateAgentOutput(
 		(key) =>
 			key !== "artifacts" &&
 			key !== "result" &&
-			(key !== "interaction" || !step.interactionOutput),
+			(key !== "interaction" || !step.interactionOutput) &&
+			(key !== "clarificationRequest" || !step.clarificationOutput) &&
+			(key !== "conflictReport" || !step.conflictOutput),
 	);
 	if (unexpectedEnvelopeField) {
 		throw new AgentSubmissionError(
@@ -157,36 +236,174 @@ function validateAgentOutput(
 			);
 		}
 		try {
-			interaction = interactionRequest(
-				value.interaction,
-				`Agent Step ${step.id} interaction`,
+			interaction = parseInteractionRequest(value.interaction);
+		} catch (error) {
+			const contractFailure = contractError("output.interaction", error);
+			throw new AgentSubmissionError(contractFailure.message, {
+				cause: error,
+				details: contractFailure.details,
+			});
+		}
+	}
+	let clarificationRequest: InteractionRequest | undefined;
+	if (value.clarificationRequest !== undefined) {
+		if (!step.clarificationOutput) {
+			throw new AgentSubmissionError(
+				`Agent Step ${step.id} does not declare a Clarification output`,
+			);
+		}
+		try {
+			clarificationRequest = parseInteractionRequest(
+				value.clarificationRequest,
 			);
 		} catch (error) {
-			throw new AgentSubmissionError(errorMessage(error), { cause: error });
+			const contractFailure = contractError(
+				"output.clarificationRequest",
+				error,
+			);
+			throw new AgentSubmissionError(contractFailure.message, {
+				cause: error,
+				details: contractFailure.details,
+			});
+		}
+	}
+	let conflictReport: ConflictReport | undefined;
+	if (value.conflictReport !== undefined) {
+		if (!step.conflictOutput) {
+			throw new AgentSubmissionError(
+				`Agent Step ${step.id} does not declare a Conflict output`,
+			);
+		}
+		try {
+			conflictReport = parseConflictReport(value.conflictReport);
+		} catch (error) {
+			const contractFailure = contractError("output.conflictReport", error);
+			throw new AgentSubmissionError(contractFailure.message, {
+				cause: error,
+				details: contractFailure.details,
+			});
+		}
+		const declaredBases = Object.keys(definition.baseSnapshots.dependencies);
+		const undeclaredReference = conflictReport.affectedReferences.find(
+			(reference) =>
+				!declaredBases.some(
+					(baseRef) =>
+						reference === baseRef || reference.startsWith(`${baseRef}#`),
+				),
+		);
+		if (undeclaredReference) {
+			throw new AgentSubmissionError(
+				`Conflict Report ${conflictReport.id} references undeclared Base ${undeclaredReference}`,
+			);
+		}
+		const declaredArtifacts = new Set([
+			...Object.keys(definition.stage.definition.inputs),
+			...Object.keys(definition.stage.definition.outputs),
+			...Object.values(definition.stage.definition.inputs).map(
+				({ artifactRef }) => artifactRef,
+			),
+			...Object.values(definition.stage.definition.outputs).map(
+				({ artifactRef }) => artifactRef,
+			),
+		]);
+		const undeclaredArtifact = conflictReport.affectedArtifacts.find(
+			(artifact) => !declaredArtifacts.has(artifact),
+		);
+		if (undeclaredArtifact) {
+			throw new AgentSubmissionError(
+				`Conflict Report ${conflictReport.id} references undeclared Artifact ${undeclaredArtifact}`,
+			);
 		}
 	}
 	const output = {
 		...(artifacts ? { artifacts } : {}),
 		...(value.result ? { result: value.result } : {}),
 		...(interaction ? { interaction } : {}),
+		...(clarificationRequest ? { clarificationRequest } : {}),
+		...(conflictReport ? { conflictReport } : {}),
 	};
 	try {
-		validateResultContract(step, output.result);
-		if (
-			step.interactionOutput?.requiredWhen &&
-			conditionMatches(
-				output.result as JsonObject,
-				step.interactionOutput.requiredWhen,
-			) &&
-			!interaction
-		) {
-			throw new KernelError(
-				"INVALID_INTERACTION_REQUEST",
-				`Agent Step ${step.id} must return an Interaction Request when ${step.interactionOutput.requiredWhen}`,
-			);
+		if (step.review) {
+			if (output.result && "outcome" in output.result) {
+				throw new KernelError(
+					"INVALID_REVIEW_RESULT",
+					`Review Step ${step.id} uses legacy Result field outcome; use reviewDisposition`,
+				);
+			}
+			if (output.result && "needsSourceRevision" in output.result) {
+				throw new KernelError(
+					"INVALID_REVIEW_RESULT",
+					`Review Step ${step.id} uses removed upstream revision output needsSourceRevision`,
+				);
+			}
+			if (conflictReport && clarificationRequest) {
+				throw new KernelError(
+					"INVALID_REVIEW_RESULT",
+					`Review Step ${step.id} cannot return conflictReport with clarificationRequest`,
+				);
+			}
+			if (conflictReport) {
+				if (output.result?.reviewDisposition !== undefined) {
+					throw new KernelError(
+						"INVALID_REVIEW_RESULT",
+						`Review Step ${step.id} cannot return reviewDisposition with conflictReport`,
+					);
+				}
+				validateResultContract(step, output.result, {
+					optional: true,
+					omittedFields: ["reviewDisposition"],
+				});
+			} else if (clarificationRequest) {
+				if (output.result?.reviewDisposition !== undefined) {
+					throw new KernelError(
+						"INVALID_REVIEW_RESULT",
+						`Review Step ${step.id} cannot return reviewDisposition with clarificationRequest`,
+					);
+				}
+				validateResultContract(step, output.result, {
+					optional: true,
+					omittedFields: ["reviewDisposition"],
+				});
+			} else {
+				validateResultContract(step, output.result);
+				const disposition = output.result?.reviewDisposition;
+				const supported: ReviewDisposition[] = ["accepted", "needsRevision"];
+				if (
+					typeof disposition !== "string" ||
+					!supported.includes(disposition as ReviewDisposition)
+				) {
+					throw new KernelError(
+						"INVALID_REVIEW_RESULT",
+						`Review Step ${step.id} reviewDisposition must be one of ${supported.join(", ")}`,
+					);
+				}
+				if (disposition === "needsRevision" && !step.review.needsRevision) {
+					throw new KernelError(
+						"INVALID_REVIEW_RESULT",
+						`Review Step ${step.id} does not declare a needsRevision route`,
+					);
+				}
+			}
+		} else {
+			validateResultContract(step, output.result);
+			const interactionRequired =
+				output.result !== undefined &&
+				step.interactionOutput?.requiredWhen &&
+				conditionMatches(output.result, step.interactionOutput.requiredWhen);
+			if (interactionRequired && !interaction) {
+				throw new KernelError(
+					"INVALID_INTERACTION_REQUEST",
+					`Agent Step ${step.id} must return an Interaction Request`,
+				);
+			}
 		}
 	} catch (error) {
-		throw new AgentSubmissionError(errorMessage(error), { cause: error });
+		throw new AgentSubmissionError(errorMessage(error), {
+			cause: error,
+			...(error instanceof KernelError && error.details
+				? { details: error.details }
+				: {}),
+		});
 	}
 	return output;
 }
@@ -277,6 +494,8 @@ function agentWorkRequest(
 			}),
 		),
 		input: structuredClone(run.input),
+		ownedBase: structuredClone(definition.baseSnapshots.owned),
+		referenceBases: structuredClone(definition.baseSnapshots.dependencies),
 		drafts: structuredClone(run.drafts),
 		artifactSchemas: structuredClone(artifactSchemas),
 		gates: Object.fromEntries(
@@ -285,6 +504,7 @@ function agentWorkRequest(
 				structuredClone(gate.definition),
 			]),
 		),
+		confirmations: structuredClone(run.confirmations),
 		...(Object.keys(gateFeedback).length > 0
 			? { gateFeedback: structuredClone(gateFeedback) }
 			: {}),
@@ -317,135 +537,36 @@ function agentWorkRequest(
 				}),
 			),
 			...(step.result ? { result: structuredClone(step.result) } : {}),
-		},
-	};
-}
-
-const interactionQuestionKinds = new Set([
-	"text",
-	"single-select",
-	"multi-select",
-	"confirm",
-]);
-
-function interactionRequest(value: unknown, label: string): InteractionRequest {
-	if (!isObject(value)) {
-		throw new KernelError(
-			"INVALID_INTERACTION_REQUEST",
-			`${label} must be an object`,
-		);
-	}
-	if (typeof value.id !== "string" || value.id.trim() === "") {
-		throw new KernelError(
-			"INVALID_INTERACTION_REQUEST",
-			`${label}.id must be a non-empty string`,
-		);
-	}
-	if (
-		value.title !== undefined &&
-		(typeof value.title !== "string" || value.title.trim() === "")
-	) {
-		throw new KernelError(
-			"INVALID_INTERACTION_REQUEST",
-			`${label}.title must be a non-empty string when declared`,
-		);
-	}
-	if (!Array.isArray(value.questions) || value.questions.length === 0) {
-		throw new KernelError(
-			"INVALID_INTERACTION_REQUEST",
-			`${label}.questions must be a non-empty array`,
-		);
-	}
-	const questionIds = new Set<string>();
-	const questions = value.questions.map((question, index) => {
-		if (!isObject(question)) {
-			throw new KernelError(
-				"INVALID_INTERACTION_REQUEST",
-				`${label}.questions[${index}] must be an object`,
-			);
-		}
-		if (typeof question.id !== "string" || question.id.trim() === "") {
-			throw new KernelError(
-				"INVALID_INTERACTION_REQUEST",
-				`${label}.questions[${index}].id must be a non-empty string`,
-			);
-		}
-		if (questionIds.has(question.id)) {
-			throw new KernelError(
-				"INVALID_INTERACTION_REQUEST",
-				`${label} contains duplicate question ${question.id}`,
-			);
-		}
-		questionIds.add(question.id);
-		if (typeof question.prompt !== "string" || question.prompt.trim() === "") {
-			throw new KernelError(
-				"INVALID_INTERACTION_REQUEST",
-				`${label}.questions[${index}].prompt must be a non-empty string`,
-			);
-		}
-		if (
-			typeof question.kind !== "string" ||
-			!interactionQuestionKinds.has(question.kind)
-		) {
-			throw new KernelError(
-				"INVALID_INTERACTION_REQUEST",
-				`${label}.questions[${index}].kind is unsupported`,
-			);
-		}
-		const choiceQuestion =
-			question.kind === "single-select" || question.kind === "multi-select";
-		if (
-			choiceQuestion &&
-			(!Array.isArray(question.options) || question.options.length === 0)
-		) {
-			throw new KernelError(
-				"INVALID_INTERACTION_REQUEST",
-				`${label}.questions[${index}] requires options`,
-			);
-		}
-		if (question.options !== undefined && !Array.isArray(question.options)) {
-			throw new KernelError(
-				"INVALID_INTERACTION_REQUEST",
-				`${label}.questions[${index}].options must be an array`,
-			);
-		}
-		const optionValues = new Set<string>();
-		const options = question.options?.map((option, optionIndex) => {
-			if (
-				!isObject(option) ||
-				typeof option.label !== "string" ||
-				option.label.trim() === "" ||
-				typeof option.value !== "string" ||
-				option.value.trim() === ""
-			) {
-				throw new KernelError(
-					"INVALID_INTERACTION_REQUEST",
-					`${label}.questions[${index}].options[${optionIndex}] is invalid`,
-				);
-			}
-			if (optionValues.has(option.value)) {
-				throw new KernelError(
-					"INVALID_INTERACTION_REQUEST",
-					`${label}.questions[${index}] contains duplicate option ${option.value}`,
-				);
-			}
-			optionValues.add(option.value);
-			return { label: option.label, value: option.value };
-		});
-		return {
-			id: question.id,
-			prompt: question.prompt,
-			kind: question.kind as InteractionRequest["questions"][number]["kind"],
-			...(options ? { options } : {}),
-			...(typeof question.required === "boolean"
-				? { required: question.required }
+			...(step.interactionOutput
+				? {
+						interaction: {
+							...(step.interactionOutput.requiredWhen
+								? {
+										requiredWhen: step.interactionOutput.requiredWhen,
+									}
+								: {}),
+							requestSchema: structuredClone(interactionRequestJsonSchema),
+							requestExample: structuredClone(interactionRequestExample),
+						},
+					}
 				: {}),
-		};
-	});
-	return {
-		id: value.id,
-		...(typeof value.title === "string" ? { title: value.title } : {}),
-		questions: questions as unknown as InteractionRequest["questions"],
+			...(step.clarificationOutput
+				? {
+						clarificationRequest: {
+							requestSchema: structuredClone(interactionRequestJsonSchema),
+							requestExample: structuredClone(interactionRequestExample),
+						},
+					}
+				: {}),
+			...(step.conflictOutput
+				? {
+						conflictReport: {
+							reportSchema: structuredClone(conflictReportJsonSchema),
+							reportExample: structuredClone(conflictReportExample),
+						},
+					}
+				: {}),
+		},
 	};
 }
 
@@ -453,34 +574,62 @@ function validateInteractionResponse(
 	request: InteractionRequest,
 	value: unknown,
 ): InteractionResponse {
-	if (
-		!isObject(value) ||
-		value.requestId !== request.id ||
-		!isObject(value.answers)
-	) {
+	let response: InteractionResponse;
+	try {
+		response = parseInteractionResponse(value);
+	} catch (error) {
+		const contractFailure = contractError("response", error);
 		throw new KernelError(
 			"INVALID_INTERACTION_RESPONSE",
+			contractFailure.message,
+			{ cause: error, details: contractFailure.details },
+		);
+	}
+	if (response.requestId !== request.id) {
+		throw interactionResponseError(
+			"requestId",
 			`Interaction response must contain requestId ${request.id} and answers`,
 		);
 	}
+	const questionIds = new Set(request.questions.map(({ id }) => id));
+	for (const answerId of Object.keys(response.answers)) {
+		if (!questionIds.has(answerId)) {
+			throw interactionResponseError(
+				`answers.${answerId}`,
+				`Interaction response contains an answer for unknown question ${answerId}`,
+			);
+		}
+	}
 	for (const question of request.questions) {
-		const answer = value.answers[question.id];
-		if (question.required && (answer === undefined || answer === "")) {
-			throw new KernelError(
-				"INVALID_INTERACTION_RESPONSE",
+		const answer = response.answers[question.id];
+		const requiredAnswerMissing =
+			answer === undefined ||
+			(typeof answer === "string" && answer.trim() === "") ||
+			(question.kind === "multi-select" &&
+				Array.isArray(answer) &&
+				answer.length === 0);
+		if (question.required && requiredAnswerMissing) {
+			throw interactionResponseError(
+				`answers.${question.id}`,
 				`Interaction response is missing required answer ${question.id}`,
 			);
 		}
 		if (answer === undefined) continue;
+		if (question.kind === "text" && typeof answer !== "string") {
+			throw interactionResponseError(
+				`answers.${question.id}`,
+				`Interaction response ${question.id} must be a string`,
+			);
+		}
 		if (question.kind === "confirm" && typeof answer !== "boolean") {
-			throw new KernelError(
-				"INVALID_INTERACTION_RESPONSE",
+			throw interactionResponseError(
+				`answers.${question.id}`,
 				`Interaction response ${question.id} must be boolean`,
 			);
 		}
 		if (question.kind === "single-select" && typeof answer !== "string") {
-			throw new KernelError(
-				"INVALID_INTERACTION_RESPONSE",
+			throw interactionResponseError(
+				`answers.${question.id}`,
 				`Interaction response ${question.id} must be a string`,
 			);
 		}
@@ -488,14 +637,14 @@ function validateInteractionResponse(
 			question.kind === "single-select" &&
 			!question.options?.some(({ value }) => value === answer)
 		) {
-			throw new KernelError(
-				"INVALID_INTERACTION_RESPONSE",
+			throw interactionResponseError(
+				`answers.${question.id}`,
 				`Interaction response ${question.id} is not a declared option`,
 			);
 		}
 		if (question.kind === "multi-select" && !Array.isArray(answer)) {
-			throw new KernelError(
-				"INVALID_INTERACTION_RESPONSE",
+			throw interactionResponseError(
+				`answers.${question.id}`,
 				`Interaction response ${question.id} must be an array`,
 			);
 		}
@@ -503,19 +652,21 @@ function validateInteractionResponse(
 		if (
 			question.kind === "multi-select" &&
 			(!selections?.every((item) => typeof item === "string") ||
+				new Set(selections).size !== selections.length ||
 				!selections.every((item) =>
 					question.options?.some(({ value }) => value === item),
 				))
 		) {
-			throw new KernelError(
-				"INVALID_INTERACTION_RESPONSE",
+			throw interactionResponseError(
+				`answers.${question.id}`,
 				`Interaction response ${question.id} contains an undeclared option`,
 			);
 		}
 	}
 	return {
+		schemaVersion: response.schemaVersion,
 		requestId: request.id,
-		answers: structuredClone(value.answers) as Record<string, unknown>,
+		answers: structuredClone(response.answers),
 	};
 }
 
@@ -542,7 +693,7 @@ function conditionMatches(output: JsonObject, expression: string): boolean {
 	for (const segment of condition.path) {
 		if (!isObject(value) || !(segment in value)) {
 			throw new KernelError(
-				"DECISION_RESULT_UNAVAILABLE",
+				"CONDITION_INPUT_UNAVAILABLE",
 				`Condition ${expression} cannot read ${condition.path.join(".")}`,
 			);
 		}
@@ -561,15 +712,18 @@ export class StepGraphRunner {
 	readonly store: RunStore;
 	readonly gateRunner: GateRunner;
 	readonly adapters: KernelAdapters;
+	readonly baseMergeContracts: ReadonlyMap<string, BaseMergeContract>;
 
 	constructor(
 		store: RunStore,
 		gateRunner: GateRunner,
 		adapters: KernelAdapters,
+		baseMergeContracts: ReadonlyMap<string, BaseMergeContract>,
 	) {
 		this.store = store;
 		this.gateRunner = gateRunner;
 		this.adapters = adapters;
+		this.baseMergeContracts = baseMergeContracts;
 	}
 
 	async run(runId: string, options: RunnerOptions = {}): Promise<RunOutcome> {
@@ -616,10 +770,14 @@ export class StepGraphRunner {
 					runId,
 					Object.keys(definition.stage.definition.outputs),
 				),
+				...(run.updatedBase ? { baseSnapshot: run.updatedBase } : {}),
 			};
 		}
+		if (run.status === "conflicted") return { run };
 		if (run.status === "failed") return { run };
 		run.revisionGuards ??= {};
+		run.submissionRejections ??= [];
+		run.confirmations ??= {};
 		if (run.status === "waiting") {
 			if (!run.pendingAgentWork && !run.pendingInteraction) {
 				throw new KernelError(
@@ -659,8 +817,10 @@ export class StepGraphRunner {
 						run.id,
 						Object.keys(definition.stage.definition.outputs),
 					),
+					...(run.updatedBase ? { baseSnapshot: run.updatedBase } : {}),
 				};
 			}
+			if (outcome === "conflicted") return { run };
 			if (outcome === "failed") return { run };
 			await this.store.saveRun(run);
 		}
@@ -672,34 +832,19 @@ export class StepGraphRunner {
 		definition: RunDefinition,
 		step: StageStep,
 		maxUnchangedGateRejections: number,
-	): Promise<"continue" | "waiting" | "completed" | "failed"> {
+	): Promise<"continue" | "waiting" | "completed" | "conflicted" | "failed"> {
 		const startedAt = new Date().toISOString();
 		try {
-			if (step.type === "decision") {
-				const source = latestSuccessfulResult(run, step.sourceStep);
-				if (!source) {
-					throw new KernelError(
-						"DECISION_RESULT_UNAVAILABLE",
-						`Decision Step ${step.id} cannot read ${step.sourceStep}`,
-					);
-				}
-				let target = step.default;
-				let reason: "decision-case" | "decision-default" = "decision-default";
-				for (const decisionCase of step.cases) {
-					if (conditionMatches(source, decisionCase.when)) {
-						target = decisionCase.next;
-						reason = "decision-case";
-						break;
-					}
-				}
-				this.recordSuccess(run, step, startedAt, {
-					sourceStep: step.sourceStep,
-					target,
-				});
-				return this.transition(run, definition, step.id, target, reason);
-			}
-
 			if (step.type === "agent") {
+				if (step.review && run.pendingClarification?.sourceStep === step.id) {
+					const clarificationOutcome = await this.resumeClarification(
+						run,
+						definition,
+						step,
+						startedAt,
+					);
+					return clarificationOutcome;
+				}
 				let rawOutput: AgentExecutionOutput;
 				try {
 					rawOutput = await this.adapters.agent.execute({
@@ -716,7 +861,7 @@ export class StepGraphRunner {
 					}
 					throw error;
 				}
-				const output = validateAgentOutput(step, rawOutput);
+				const output = validateAgentOutput(step, rawOutput, definition);
 				validateAgentArtifacts(step, output, definition);
 				for (const [slot, artifact] of Object.entries(output.artifacts ?? {})) {
 					run.drafts[slot] = structuredClone(artifact);
@@ -726,8 +871,31 @@ export class StepGraphRunner {
 				this.recordSuccess(run, step, startedAt, {
 					...(output.result ?? {}),
 					...(output.interaction ? { interaction: output.interaction } : {}),
+					...(output.clarificationRequest
+						? { clarificationRequest: output.clarificationRequest }
+						: {}),
+					...(output.conflictReport
+						? { conflictReport: output.conflictReport }
+						: {}),
 				});
-				return this.transition(run, definition, step.id, step.next, "success");
+				if (step.review) {
+					const reviewOutcome = await this.routeReview(
+						run,
+						definition,
+						step,
+						output.result ?? {},
+						output.clarificationRequest,
+						output.conflictReport,
+					);
+					return reviewOutcome;
+				}
+				return await this.transition(
+					run,
+					definition,
+					step.id,
+					step.next,
+					"success",
+				);
 			}
 
 			if (step.type === "interaction") {
@@ -738,10 +906,20 @@ export class StepGraphRunner {
 						`Interaction Step ${step.id} cannot read an interaction request from ${step.requestFrom}`,
 					);
 				}
-				const request = interactionRequest(
-					source.interaction,
-					`Step ${step.requestFrom} interaction Result`,
-				);
+				let request: InteractionRequest;
+				try {
+					request = parseInteractionRequest(source.interaction);
+				} catch (error) {
+					const contractFailure = contractError(
+						`Step ${step.requestFrom} interaction Result`,
+						error,
+					);
+					throw new KernelError(
+						"INVALID_PERSISTED_STATE",
+						contractFailure.message,
+						{ cause: error, details: contractFailure.details },
+					);
+				}
 				run.pendingInteraction = structuredClone(request);
 				let rawOutput: unknown;
 				try {
@@ -759,50 +937,68 @@ export class StepGraphRunner {
 					}
 					throw error;
 				}
-				if (!isObject(rawOutput)) {
-					throw new KernelError(
-						"INVALID_STEP_RESULT",
-						`Interaction Step ${step.id} must return an object`,
-					);
-				}
-				assertAllowedKeys(
-					rawOutput,
-					["response", "result"],
-					`Interaction Step ${step.id}`,
-				);
-				if (!("response" in rawOutput) || rawOutput.response === undefined) {
-					throw new KernelError(
-						"INVALID_STEP_RESULT",
-						`Interaction Step ${step.id} must return a response`,
-					);
-				}
 				let response: InteractionResponse;
+				let resultOutput: JsonObject | undefined;
 				try {
+					if (!isObject(rawOutput)) {
+						throw new KernelError(
+							"INVALID_STEP_RESULT",
+							`Interaction Step ${step.id} must return an object`,
+						);
+					}
+					assertAllowedKeys(
+						rawOutput,
+						["response", "result"],
+						`Interaction Step ${step.id}`,
+					);
+					if (!("response" in rawOutput) || rawOutput.response === undefined) {
+						throw new KernelError(
+							"INVALID_STEP_RESULT",
+							`Interaction Step ${step.id} must return a response`,
+						);
+					}
 					response = validateInteractionResponse(request, rawOutput.response);
+					resultOutput =
+						rawOutput.result === undefined
+							? undefined
+							: isObject(rawOutput.result)
+								? rawOutput.result
+								: undefined;
+					if (rawOutput.result !== undefined && !resultOutput) {
+						throw new KernelError(
+							"INVALID_STEP_RESULT",
+							`Interaction Step ${step.id} result must be an object`,
+						);
+					}
+					validateResultContract(step, resultOutput);
 				} catch (error) {
 					throw new InteractionSubmissionError(errorMessage(error), {
 						cause: error,
+						...(error instanceof KernelError && error.details
+							? { details: error.details }
+							: {}),
 					});
 				}
-				const resultOutput =
-					rawOutput.result === undefined
-						? undefined
-						: isObject(rawOutput.result)
-							? rawOutput.result
-							: undefined;
-				if (rawOutput.result !== undefined && !resultOutput) {
-					throw new KernelError(
-						"INVALID_STEP_RESULT",
-						`Interaction Step ${step.id} result must be an object`,
-					);
-				}
-				validateResultContract(step, resultOutput);
+				Object.assign(
+					run.confirmations,
+					confirmationsFromResponse(
+						request,
+						response,
+						new Date().toISOString(),
+					),
+				);
 				delete run.pendingInteraction;
 				this.recordSuccess(run, step, startedAt, {
 					response,
 					...(resultOutput ?? {}),
 				});
-				return this.transition(run, definition, step.id, step.next, "success");
+				return await this.transition(
+					run,
+					definition,
+					step.id,
+					step.next,
+					"success",
+				);
 			}
 
 			const gate = definition.gates[step.gateRef];
@@ -835,6 +1031,7 @@ export class StepGraphRunner {
 				gate.definition,
 				draft,
 				outputArtifact.definition,
+				runSources(run),
 			);
 			validateResultContract(step, gateResult as unknown as JsonObject);
 			run.gateResults[outputSlot] = structuredClone(gateResult);
@@ -874,12 +1071,26 @@ export class StepGraphRunner {
 					);
 				}
 			}
-			return this.transition(run, definition, step.id, step.next, "success");
+			return await this.transition(
+				run,
+				definition,
+				step.id,
+				gateResult.verified ? step.next : definition.stage.definition.startStep,
+				"success",
+			);
 		} catch (error) {
 			if (
 				error instanceof AgentSubmissionError ||
 				error instanceof InteractionSubmissionError
 			) {
+				run.submissionRejections.push({
+					sequence: run.submissionRejections.length + 1,
+					stepId: step.id,
+					submissionType:
+						error instanceof AgentSubmissionError ? "agent" : "interaction",
+					error: errorDetails(error),
+					at: new Date().toISOString(),
+				});
 				if (error instanceof AgentSubmissionError && step.type === "agent") {
 					run.pendingAgentWork = agentWorkRequest(run, definition, step, [
 						error.message,
@@ -891,18 +1102,14 @@ export class StepGraphRunner {
 				throw error;
 			}
 			const details = errorDetails(error);
-			this.recordFailure(run, step, startedAt, details);
-			if (step.type === "decision") {
-				return this.fail(run, step.id, details.message);
+			const latestResult = run.stepResults.at(-1);
+			if (
+				latestResult?.stepId !== step.id ||
+				latestResult.status !== "succeeded"
+			) {
+				this.recordFailure(run, step, startedAt, details);
 			}
-			return this.transition(
-				run,
-				definition,
-				step.id,
-				step.onFailure,
-				"failure",
-				details.message,
-			);
+			return this.fail(run, step.id, details.message, details.code);
 		}
 	}
 
@@ -945,7 +1152,7 @@ export class StepGraphRunner {
 		definition: RunDefinition,
 		from: string,
 		target: string,
-		reason: "success" | "failure" | "decision-case" | "decision-default",
+		reason: "success",
 		failureReason?: string,
 	): Promise<"continue" | "completed" | "failed"> {
 		if (target === "failed") {
@@ -966,21 +1173,60 @@ export class StepGraphRunner {
 						: `Stage cannot complete without a verified Gate Result for output ${unverifiedOutput}`,
 				);
 			}
+			const mergeContract = validateBaseMergeContractSnapshot(
+				this.baseMergeContracts,
+				definition.baseMergeContract,
+			);
+			const mergeArtifacts: BaseMergeArtifact[] = outputSlots.map((output) => {
+				const value = run.drafts[output] as JsonObject;
+				return {
+					id: `${run.id}/${output}@1`,
+					output,
+					artifactRef:
+						definition.stage.definition.outputs[output]?.artifactRef ?? "",
+					value: structuredClone(value),
+					contentDigest: sha256(stableJson(value)),
+				};
+			});
+			const baseDocument = await mergeContract.merge({
+				baseRef: definition.stage.definition.base.ref,
+				ownerStageRef: definition.stage.ref,
+				current: structuredClone(definition.baseSnapshots.owned),
+				artifacts: mergeArtifacts,
+				runId: run.id,
+				intent: structuredClone(run.input),
+			});
+			const publication = await this.store.publishCompletion(run, definition, {
+				artifacts: run.drafts,
+				artifactRefs: Object.fromEntries(
+					Object.entries(definition.stage.definition.outputs).map(
+						([output, { artifactRef }]) => [output, artifactRef],
+					),
+				),
+				gateResults: run.gateResults,
+				baseDocument,
+				mergeContract: definition.baseMergeContract,
+			});
 			run.transitions.push({
 				sequence: run.transitions.length + 1,
 				from,
 				to: target,
 				reason: "complete",
-				at: new Date().toISOString(),
+				at: publication.manifest.publishedAt,
 			});
-			const paths = await this.store.saveArtifacts(run.id, run.drafts);
 			run.currentStep = "complete";
 			run.status = "completed";
-			run.artifactPaths = paths;
+			run.artifactPaths = publication.artifactPaths;
+			run.updatedBase = publication.baseSnapshot;
+			run.completionManifest = publication.manifest;
 			delete run.pendingAgentWork;
 			delete run.pendingInteraction;
+			delete run.pendingClarification;
 			run.updatedAt = new Date().toISOString();
 			await this.store.saveRun(run);
+			await this.recordEvent(run, "stage-published", from, {
+				manifestId: publication.manifest.id,
+			});
 			return "completed";
 		}
 		if (!definition.stage.definition.steps.some(({ id }) => id === target)) {
@@ -996,7 +1242,186 @@ export class StepGraphRunner {
 		run.currentStep = target;
 		run.status = "running";
 		run.updatedAt = new Date().toISOString();
+		await this.recordEvent(run, "step-transitioned", from, { target });
 		return "continue";
+	}
+
+	private async recordEvent(
+		run: RunRecord,
+		type: import("../core/types.ts").RunEvent["type"],
+		stepId?: string,
+		details?: JsonObject,
+	): Promise<void> {
+		try {
+			const events = await this.store.loadRunEvents(run.id);
+			await this.store.appendRunEvent(run.id, {
+				schemaVersion: "intent-loom.run-event/v1",
+				sequence: events.length + 1,
+				type,
+				at: new Date().toISOString(),
+				stageRef: run.stageRef,
+				...(stepId ? { stepId } : {}),
+				...(details ? { details } : {}),
+			});
+		} catch {
+			// Run state, Completion Manifest, and Conflict Report are authoritative.
+			// Ancillary event logging must never rewrite a committed terminal outcome.
+		}
+	}
+
+	private async routeReview(
+		run: RunRecord,
+		definition: RunDefinition,
+		step: Extract<StageStep, { type: "agent" }>,
+		result: JsonObject,
+		clarificationRequest: InteractionRequest | undefined,
+		conflictReport: ConflictReport | undefined,
+	): Promise<"continue" | "waiting" | "completed" | "conflicted" | "failed"> {
+		const routes = step.review as NonNullable<typeof step.review>;
+		if (conflictReport) {
+			return this.conflict(run, step.id, conflictReport);
+		}
+		if (clarificationRequest && step.clarificationOutput) {
+			run.pendingClarification = {
+				sourceStep: step.id,
+				resumeStep: step.clarificationOutput.resume,
+				request: structuredClone(clarificationRequest),
+			};
+			run.pendingInteraction = structuredClone(clarificationRequest);
+			return this.resumeClarification(
+				run,
+				definition,
+				step,
+				new Date().toISOString(),
+			);
+		}
+		const disposition = result.reviewDisposition as ReviewDisposition;
+		if (disposition === "accepted") {
+			return this.transition(
+				run,
+				definition,
+				step.id,
+				routes.accepted,
+				"success",
+			);
+		}
+		if (disposition === "needsRevision" && routes.needsRevision) {
+			return this.transition(
+				run,
+				definition,
+				step.id,
+				routes.needsRevision,
+				"success",
+			);
+		}
+		return this.fail(
+			run,
+			step.id,
+			`Review Step ${step.id} returned unsupported reviewDisposition ${disposition}`,
+		);
+	}
+
+	private async resumeClarification(
+		run: RunRecord,
+		definition: RunDefinition,
+		step: Extract<StageStep, { type: "agent" }>,
+		startedAt: string,
+	): Promise<"continue" | "waiting" | "completed" | "failed"> {
+		const pending = run.pendingClarification;
+		if (!pending)
+			return this.fail(run, step.id, "Clarification state is missing");
+		let rawOutput: unknown;
+		try {
+			rawOutput = await this.adapters.interaction.execute({
+				step,
+				run,
+				definition,
+				request: pending.request,
+				resumeStep: pending.resumeStep,
+			});
+		} catch (error) {
+			if (error instanceof InteractionRequiredError) {
+				run.status = "waiting";
+				run.updatedAt = new Date().toISOString();
+				return "waiting";
+			}
+			throw error;
+		}
+		let response: InteractionResponse;
+		try {
+			if (!isObject(rawOutput)) {
+				throw new KernelError(
+					"INVALID_STEP_RESULT",
+					"Clarification must return an object containing a response",
+				);
+			}
+			assertAllowedKeys(rawOutput, ["response"], "Clarification submission");
+			if (!("response" in rawOutput) || rawOutput.response === undefined) {
+				throw new KernelError(
+					"INVALID_STEP_RESULT",
+					"Clarification must return a response",
+				);
+			}
+			response = validateInteractionResponse(
+				pending.request,
+				rawOutput.response,
+			);
+		} catch (error) {
+			throw new InteractionSubmissionError(errorMessage(error), {
+				cause: error,
+				...(error instanceof KernelError && error.details
+					? { details: error.details }
+					: {}),
+			});
+		}
+		Object.assign(
+			run.confirmations,
+			confirmationsFromResponse(
+				pending.request,
+				response,
+				new Date().toISOString(),
+			),
+		);
+		this.recordSuccess(run, step, startedAt, { clarification: response });
+		delete run.pendingClarification;
+		delete run.pendingInteraction;
+		return this.transition(
+			run,
+			definition,
+			step.id,
+			pending.resumeStep,
+			"success",
+		);
+	}
+
+	private async conflict(
+		run: RunRecord,
+		from: string,
+		report: ConflictReport,
+	): Promise<"conflicted"> {
+		run.transitions.push({
+			sequence: run.transitions.length + 1,
+			from,
+			to: "conflict",
+			reason: "conflict",
+			at: new Date().toISOString(),
+		});
+		run.currentStep = "conflict";
+		run.status = "conflicted";
+		run.conflictReport = structuredClone(report);
+		run.conflictReportPath = await this.store.saveConflictReport(
+			run.id,
+			report,
+		);
+		delete run.pendingAgentWork;
+		delete run.pendingInteraction;
+		delete run.pendingClarification;
+		run.updatedAt = new Date().toISOString();
+		await this.store.saveRun(run);
+		await this.recordEvent(run, "run-conflicted", from, {
+			reportId: report.id,
+		});
+		return "conflicted";
 	}
 
 	private async fail(
@@ -1018,8 +1443,12 @@ export class StepGraphRunner {
 		run.failureReason = message;
 		delete run.pendingAgentWork;
 		delete run.pendingInteraction;
+		delete run.pendingClarification;
 		run.updatedAt = new Date().toISOString();
 		await this.store.saveRun(run);
+		await this.recordEvent(run, "run-failed", from, {
+			...(code ? { code } : {}),
+		});
 		return "failed";
 	}
 }

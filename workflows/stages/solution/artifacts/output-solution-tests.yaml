@@ -1,0 +1,41 @@
+schemaVersion: intent-loom.artifact/v1alpha3
+id: output-solution-tests
+kind: SolutionTestArtifactSet
+instanceSchema:
+  type: object
+  additionalProperties: false
+  required: [tests]
+  properties:
+    tests:
+      type: array
+      minItems: 1
+      items:
+        type: object
+        additionalProperties: false
+        required: [id, criterionRef, scenario, preconditions, operation, expectedResult, level]
+        properties:
+          id:
+            type: string
+            pattern: '^STEST-[A-Za-z0-9._-]+$'
+          criterionRef:
+            type: string
+            minLength: 1
+          scenario:
+            type: string
+          preconditions:
+            type: string
+          operation:
+            type: string
+          expectedResult:
+            type: string
+          level:
+            enum: [unit, integration, end-to-end, contract]
+instanceExample:
+  tests:
+    - id: STEST-001
+      criterionRef: AC-001
+      scenario: 目标场景
+      preconditions: ''
+      operation: 执行目标操作
+      expectedResult: 观察目标结果
+      level: integration

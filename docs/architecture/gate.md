@@ -25,7 +25,7 @@ Gate、Rule binding 与 Rule-specific config 都是严格声明。Kernel 会拒�
 | 输入 | 当前 Stage 的 Draft、适用 Artifact schema、Run Definition 与 Rule 配置。 |
 | 输出 | 每条 Rule 的 Rule Result，以及汇总的 `verified` 结论和可审阅的原因。 |
 | 不负责 | 判断 Intent 是否合理、补全缺失产品语义、替代用户确认、决定技术方案。 |
-| 交接 | `verified: true` 仅表示满足 Gate；由 Stage Step 图中的 Decision Step 决定是否进入 `complete`。 |
+| 交接 | `verified: true` 沿 Gate Step 的 `next` 继续，可进入 `complete`；`verified: false` 由 Kernel 自动返回所属 Stage 的 `startStep`，并把 Gate Result 作为下一份 Author Work 的 `gateFeedback`。 |
 
 ## Kernel 通用 Rule 原语
 
@@ -73,8 +73,8 @@ Verification 与 Evolution 可复用 Kernel 的验证机制，而不继承 Speci
 所需输入存在、Step 图已合法解析、当前具名 Draft 输出属于本次 Run，以及 Gate 的输出槽绑定、
 引用与配置可解析。
 
-这些条件不满足时，Gate Step 执行失败并进入其 `onFailure` 目标；它不产生 `verified: false` 的
-正常 Gate Result。
+这些条件不满足时，Gate Step 属于真实执行失败，Kernel 直接把当前 Run 标记为 `failed`；它不产生
+`verified: false` 的正常 Gate Result，也不存在可声明的失败路由。
 
 Artifact-producing Agent 的提交会先使用同一 `instanceSchema` 做边界校验。结构错误属于可修正的
 Agent submission，不必经过语义审查才发现。Gate 中的 `schema-conformance` 仍作为持久化 Draft

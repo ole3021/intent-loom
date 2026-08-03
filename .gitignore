@@ -34,6 +34,7 @@ report.*.json
 # intent-loom project
 _design/
 .loom/
+.intent-loom/
 kernel/testing/.tmp/
 docs/futures
 
@@ -41,3 +42,11 @@ docs/futures
 .agents/
 .cursor/
 .opencode/
+
+# Keep distributable integration mirrors under source control.
+!integrations/codex/.agents/
+!integrations/codex/.agents/**
+!integrations/cursor/.cursor/
+!integrations/cursor/.cursor/**
+!integrations/opencode/.opencode/
+!integrations/opencode/.opencode/**

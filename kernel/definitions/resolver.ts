@@ -1,19 +1,24 @@
 import { basename, dirname } from "node:path";
 
 import { validateArtifactSchemaDefinition } from "../artifacts/instance-validator.ts";
+import {
+	createDefaultBaseMergeContractRegistry,
+	snapshotBaseMergeContract,
+} from "../base/merge-contracts.ts";
 import { errorMessage, KernelError } from "../core/errors.ts";
 import type {
 	AgentDefinition,
 	ArtifactComponentDefinition,
 	ArtifactDefinition,
+	BaseMergeContract,
 	GateDefinition,
 	GateRuleBinding,
 	JsonObject,
 	KernelRule,
 	LoadedDefinition,
+	ResolvedRunDefinition,
 	ResultContract,
 	ResultFieldType,
-	RunDefinition,
 	SkillDefinition,
 	StageDefinition,
 	StageStep,
@@ -26,9 +31,11 @@ import {
 } from "../persistence/run-store.ts";
 import { parseYaml } from "./yaml.ts";
 
-const refPattern = /^(workflow|stage|artifact|gate|agent)\/([a-z][a-z0-9-]*)$/;
+const refPattern =
+	/^(workflow|stage|artifact|gate|agent|base)\/([a-z][a-z0-9-]*)$/;
 const identifierPattern = /^[a-z][a-z0-9-]*$/;
 const resultFieldPattern = /^[a-z][a-zA-Z0-9]*$/;
+const baseMergeContractRefPattern = /^kernel\.base-merge\/[a-z][a-z0-9-]*$/;
 const terminalTargets = new Set(["complete", "failed"]);
 const resultTypes = new Set<ResultFieldType>([
 	"boolean",
@@ -154,7 +161,7 @@ export function parseCondition(expression: string): ParsedCondition {
 	if (!match) {
 		throw new KernelError(
 			"INVALID_CONDITION",
-			`Unsupported Decision condition: ${expression}`,
+			`Unsupported condition: ${expression}`,
 		);
 	}
 	const rawLiteral = match[2] as string;
@@ -199,10 +206,10 @@ function parseWorkflow(value: unknown): WorkflowDefinition {
 		throw new KernelError("INVALID_DEFINITION", "workflow.id is not stable");
 	}
 	const stages = stringArray(root.stages, "workflow.stages");
-	if (stages.length !== 1) {
+	if (stages.length === 0) {
 		throw new KernelError(
-			"UNSUPPORTED_WORKFLOW",
-			"Kernel MVP supports exactly one linear Stage",
+			"INVALID_DEFINITION",
+			"workflow.stages must not be empty",
 		);
 	}
 	for (const stageRef of stages) parseRef(stageRef, "stage");
@@ -379,6 +386,8 @@ function parseStage(value: unknown): StageDefinition {
 			"description",
 			"inputs",
 			"outputs",
+			"base",
+			"baseDependencies",
 			"controller",
 			"startStep",
 			"steps",
@@ -386,11 +395,54 @@ function parseStage(value: unknown): StageDefinition {
 		"stage",
 	);
 	requireSchema(root, "intent-loom.stage/v1", "stage");
+	const stageId = textValue(root.id, "stage.id");
+	if (!identifierPattern.test(stageId)) {
+		throw new KernelError("INVALID_DEFINITION", "stage.id is not stable");
+	}
 	if (root.controller !== "kernel") {
 		throw new KernelError(
 			"INVALID_DEFINITION",
 			"stage.controller must be kernel",
 		);
+	}
+	const rawBase = objectValue(root.base, "stage.base");
+	assertAllowedKeys(rawBase, ["ref", "mergeContractRef"], "stage.base");
+	const baseRef = textValue(rawBase.ref, "stage.base.ref");
+	const mergeContractRef = textValue(
+		rawBase.mergeContractRef,
+		"stage.base.mergeContractRef",
+	);
+	if (!baseMergeContractRefPattern.test(mergeContractRef)) {
+		throw new KernelError(
+			"INVALID_BASE_MERGE_CONTRACT",
+			`Invalid Base merge contract reference ${mergeContractRef}`,
+		);
+	}
+	const baseId = parseRef(baseRef, "base");
+	if (baseId !== stageId) {
+		throw new KernelError(
+			"INVALID_BASE_OWNER",
+			`Stage ${stageId} cannot own ${baseRef}; it may write only base/${stageId}`,
+		);
+	}
+	const baseDependencies = optionalStringArray(
+		root.baseDependencies,
+		"stage.baseDependencies",
+	);
+	if (new Set(baseDependencies).size !== baseDependencies.length) {
+		throw new KernelError(
+			"INVALID_DEFINITION",
+			"stage.baseDependencies must be unique",
+		);
+	}
+	for (const dependency of baseDependencies) {
+		parseRef(dependency, "base");
+		if (dependency === baseRef) {
+			throw new KernelError(
+				"INVALID_BASE_DEPENDENCY",
+				`Stage ${stageId} cannot declare its owned Base as a dependency`,
+			);
+		}
 	}
 	const parseSlots = (
 		rawValue: unknown,
@@ -440,46 +492,6 @@ function parseStage(value: unknown): StageDefinition {
 			step.description,
 			`stage.steps.${id}.description`,
 		);
-		if (type === "decision") {
-			assertAllowedKeys(
-				step,
-				["id", "type", "sourceStep", "cases", "default"],
-				`stage.steps.${id}`,
-			);
-			if (!Array.isArray(step.cases) || step.cases.length === 0) {
-				throw new KernelError(
-					"INVALID_DEFINITION",
-					`Decision Step ${id} must declare cases`,
-				);
-			}
-			return {
-				id,
-				type,
-				sourceStep: textValue(step.sourceStep, `stage.steps.${id}.sourceStep`),
-				cases: step.cases.map((rawCase, caseIndex) => {
-					const decisionCase = objectValue(
-						rawCase,
-						`stage.steps.${id}.cases[${caseIndex}]`,
-					);
-					assertAllowedKeys(
-						decisionCase,
-						["when", "next"],
-						`stage.steps.${id}.cases[${caseIndex}]`,
-					);
-					return {
-						when: textValue(
-							decisionCase.when,
-							`stage.steps.${id}.cases[${caseIndex}].when`,
-						),
-						next: textValue(
-							decisionCase.next,
-							`stage.steps.${id}.cases[${caseIndex}].next`,
-						),
-					};
-				}),
-				default: textValue(step.default, `stage.steps.${id}.default`),
-			};
-		}
 		if (type !== "agent" && type !== "interaction" && type !== "gate") {
 			throw new KernelError(
 				"INVALID_DEFINITION",
@@ -494,30 +506,16 @@ function parseStage(value: unknown): StageDefinition {
 						"agentRef",
 						"artifactOutputs",
 						"interactionOutput",
+						"clarificationOutput",
+						"review",
+						"conflictOutput",
 						"description",
 						"result",
 						"next",
-						"onFailure",
 					]
 				: type === "interaction"
-					? [
-							"id",
-							"type",
-							"requestFrom",
-							"description",
-							"result",
-							"next",
-							"onFailure",
-						]
-					: [
-							"id",
-							"type",
-							"gateRef",
-							"description",
-							"result",
-							"next",
-							"onFailure",
-						];
+					? ["id", "type", "requestFrom", "description", "result", "next"]
+					: ["id", "type", "gateRef", "description", "result", "next"];
 		assertAllowedKeys(step, allowedStepKeys, `stage.steps.${id}`);
 		const common = {
 			id,
@@ -531,7 +529,6 @@ function parseStage(value: unknown): StageDefinition {
 					}
 				: {}),
 			next: textValue(step.next, `stage.steps.${id}.next`),
-			onFailure: textValue(step.onFailure, `stage.steps.${id}.onFailure`),
 		};
 		if (type === "agent") {
 			const artifactOutputs = stringArray(
@@ -572,12 +569,99 @@ function parseStage(value: unknown): StageDefinition {
 						: {}),
 				};
 			}
+			let clarificationOutput: { resume: string } | undefined;
+			if (step.clarificationOutput !== undefined) {
+				const rawClarificationOutput = objectValue(
+					step.clarificationOutput,
+					`stage.steps.${id}.clarificationOutput`,
+				);
+				assertAllowedKeys(
+					rawClarificationOutput,
+					["resume"],
+					`stage.steps.${id}.clarificationOutput`,
+				);
+				clarificationOutput = {
+					resume: textValue(
+						rawClarificationOutput.resume,
+						`stage.steps.${id}.clarificationOutput.resume`,
+					),
+				};
+			}
+			let review: import("../core/types.ts").ReviewRouting | undefined;
+			if (step.review !== undefined) {
+				const rawReview = objectValue(step.review, `stage.steps.${id}.review`);
+				assertAllowedKeys(
+					rawReview,
+					["accepted", "needsRevision"],
+					`stage.steps.${id}.review`,
+				);
+				if (
+					!common.result?.reviewDisposition ||
+					common.result.reviewDisposition !== "string"
+				) {
+					throw new KernelError(
+						"INVALID_REVIEW_ROUTING",
+						`Agent Step ${id} review requires a string Result field reviewDisposition`,
+					);
+				}
+				if (interactionOutput) {
+					throw new KernelError(
+						"INVALID_REVIEW_ROUTING",
+						`Agent Step ${id} review must use clarificationOutput instead of interactionOutput`,
+					);
+				}
+				const accepted = textValue(
+					rawReview.accepted,
+					`stage.steps.${id}.review.accepted`,
+				);
+				const needsRevision = optionalText(
+					rawReview.needsRevision,
+					`stage.steps.${id}.review.needsRevision`,
+				);
+				review = {
+					accepted,
+					...(needsRevision ? { needsRevision } : {}),
+				};
+			} else if (clarificationOutput) {
+				throw new KernelError(
+					"INVALID_REVIEW_ROUTING",
+					`Agent Step ${id} clarificationOutput requires a review declaration`,
+				);
+			}
+			let conflictOutput: { enabled: true } | undefined;
+			if (step.conflictOutput !== undefined) {
+				const rawConflictOutput = objectValue(
+					step.conflictOutput,
+					`stage.steps.${id}.conflictOutput`,
+				);
+				assertAllowedKeys(
+					rawConflictOutput,
+					["enabled"],
+					`stage.steps.${id}.conflictOutput`,
+				);
+				if (rawConflictOutput.enabled !== true) {
+					throw new KernelError(
+						"INVALID_CONFLICT_ROUTING",
+						`Agent Step ${id} conflictOutput.enabled must be true`,
+					);
+				}
+				if (!review || baseDependencies.length === 0) {
+					throw new KernelError(
+						"INVALID_CONFLICT_ROUTING",
+						`Agent Step ${id} conflictOutput requires Review routing and a declared Base dependency`,
+					);
+				}
+				conflictOutput = { enabled: true };
+			}
 			return {
 				...common,
 				type,
 				agentRef: textValue(step.agentRef, `stage.steps.${id}.agentRef`),
 				artifactOutputs,
 				...(interactionOutput ? { interactionOutput } : {}),
+				...(clarificationOutput ? { clarificationOutput } : {}),
+				...(review ? { review } : {}),
+				...(conflictOutput ? { conflictOutput } : {}),
 			};
 		}
 		if (type === "gate") {
@@ -602,12 +686,14 @@ function parseStage(value: unknown): StageDefinition {
 	}
 	return {
 		schemaVersion: "intent-loom.stage/v1",
-		id: textValue(root.id, "stage.id"),
+		id: stageId,
 		...(optionalText(root.description, "stage.description")
 			? { description: root.description as string }
 			: {}),
 		inputs: parseSlots(root.inputs, "stage.inputs"),
 		outputs: parseSlots(root.outputs, "stage.outputs"),
+		base: { ref: baseRef, mergeContractRef },
+		baseDependencies,
 		controller: "kernel",
 		startStep: textValue(root.startStep, "stage.startStep"),
 		steps,
@@ -718,17 +804,26 @@ function parseSkillMarkdown(content: string, path: string): SkillDefinition {
 	};
 }
 
-function stepTargets(step: StageStep): string[] {
-	if (step.type === "decision") {
-		return [...step.cases.map(({ next }) => next), step.default];
+function stepTargets(step: StageStep, stageStartStep: string): string[] {
+	if (step.type === "agent" && step.review) {
+		return [
+			step.review.accepted,
+			...([step.review.needsRevision, step.clarificationOutput?.resume].filter(
+				Boolean,
+			) as string[]),
+			step.next,
+		];
 	}
-	return [step.next, step.onFailure];
+	if (step.type === "gate") {
+		return [step.next, stageStartStep];
+	}
+	return [step.next];
 }
 
 function predecessors(stage: StageDefinition): Map<string, Set<string>> {
 	const result = new Map(stage.steps.map(({ id }) => [id, new Set<string>()]));
 	for (const step of stage.steps) {
-		for (const target of stepTargets(step)) {
+		for (const target of stepTargets(step, stage.startStep)) {
 			result.get(target)?.add(step.id);
 		}
 	}
@@ -744,7 +839,7 @@ function reachableSteps(stage: StageDefinition): Set<string> {
 		if (reached.has(id) || terminalTargets.has(id)) continue;
 		reached.add(id);
 		const step = byId.get(id);
-		if (step) pending.push(...stepTargets(step));
+		if (step) pending.push(...stepTargets(step, stage.startStep));
 	}
 	return reached;
 }
@@ -832,7 +927,7 @@ export function validateStageGraph(stage: StageDefinition): void {
 				}
 			}
 		}
-		for (const target of stepTargets(step)) {
+		for (const target of stepTargets(step, stage.startStep)) {
 			if (!byId.has(target) && !terminalTargets.has(target)) {
 				throw new KernelError(
 					"INVALID_STEP_TARGET",
@@ -840,16 +935,10 @@ export function validateStageGraph(stage: StageDefinition): void {
 				);
 			}
 		}
-		if (step.type !== "decision" && step.next === "complete") {
+		if (step.type !== "gate" && step.next === "complete") {
 			throw new KernelError(
 				"GATE_BYPASS",
 				`Step ${step.id} cannot directly reach complete`,
-			);
-		}
-		if (step.type !== "decision" && step.onFailure === "complete") {
-			throw new KernelError(
-				"GATE_BYPASS",
-				`Step ${step.id} cannot reach complete after failure`,
 			);
 		}
 	}
@@ -888,64 +977,6 @@ export function validateStageGraph(stage: StageDefinition): void {
 			throw new KernelError(
 				"INVALID_INTERACTION_SOURCE",
 				`Interaction Step ${step.id} must read a guaranteed prior Agent Interaction output`,
-			);
-		}
-	}
-	for (const step of stage.steps) {
-		if (step.type !== "decision") continue;
-		const source = byId.get(step.sourceStep);
-		if (!source) {
-			throw new KernelError(
-				"INVALID_DECISION_SOURCE",
-				`Decision Step ${step.id} references missing source ${step.sourceStep}`,
-			);
-		}
-		if (
-			source.type === "decision" ||
-			!source.result ||
-			!dom.get(step.id)?.has(source.id)
-		) {
-			throw new KernelError(
-				"INVALID_DECISION_SOURCE",
-				`Decision Step ${step.id} source ${source.id} is not a guaranteed prior Result`,
-			);
-		}
-		for (const decisionCase of step.cases) {
-			const condition = parseCondition(decisionCase.when);
-			const topField = condition.path[0] as string;
-			const declaredType = source.result[topField];
-			if (!declaredType) {
-				throw new KernelError(
-					"INVALID_CONDITION",
-					`Decision Step ${step.id} reads undeclared Result field ${topField}`,
-				);
-			}
-			if (
-				condition.expected !== null &&
-				declaredType !== expectedResultType(condition.expected)
-			) {
-				throw new KernelError(
-					"INVALID_CONDITION",
-					`Decision Step ${step.id} compares ${topField} with an incompatible value`,
-				);
-			}
-			if (decisionCase.next === "complete") {
-				if (
-					source.type !== "gate" ||
-					condition.path.join(".") !== "verified" ||
-					condition.expected !== true
-				) {
-					throw new KernelError(
-						"GATE_BYPASS",
-						`Decision Step ${step.id} may complete only from verified == true on a Gate Result`,
-					);
-				}
-			}
-		}
-		if (step.default === "complete") {
-			throw new KernelError(
-				"GATE_BYPASS",
-				`Decision Step ${step.id} cannot use complete as its default`,
 			);
 		}
 	}
@@ -1026,13 +1057,25 @@ function assertIdentity(
 export class Resolver {
 	readonly workspaceRoot: string;
 	readonly rules: ReadonlyMap<string, KernelRule>;
+	readonly baseMergeContracts: ReadonlyMap<string, BaseMergeContract>;
 
-	constructor(workspaceRoot: string, rules: ReadonlyMap<string, KernelRule>) {
+	constructor(
+		workspaceRoot: string,
+		rules: ReadonlyMap<string, KernelRule>,
+		baseMergeContracts: ReadonlyMap<
+			string,
+			BaseMergeContract
+		> = createDefaultBaseMergeContractRegistry(),
+	) {
 		this.workspaceRoot = workspaceRoot;
 		this.rules = rules;
+		this.baseMergeContracts = baseMergeContracts;
 	}
 
-	async resolve(workflowRef: string): Promise<RunDefinition> {
+	async resolve(
+		workflowRef: string,
+		stageIndex = 0,
+	): Promise<ResolvedRunDefinition> {
 		const workflowId = parseRef(workflowRef, "workflow");
 		const workflow = await loadYaml(
 			this.workspaceRoot,
@@ -1042,7 +1085,17 @@ export class Resolver {
 		);
 		assertIdentity(workflow, "workflow");
 
-		const stageRef = workflow.definition.stages[0] as string;
+		if (
+			!Number.isSafeInteger(stageIndex) ||
+			stageIndex < 0 ||
+			stageIndex >= workflow.definition.stages.length
+		) {
+			throw new KernelError(
+				"INVALID_STAGE_INPUT",
+				`Workflow ${workflowRef} has no Stage at index ${stageIndex}`,
+			);
+		}
+		const stageRef = workflow.definition.stages[stageIndex] as string;
 		const stageId = parseRef(stageRef, "stage");
 		const stagePath = `workflows/stages/${stageId}/${stageId}.yaml`;
 		const stage = await loadYaml(
@@ -1053,6 +1106,25 @@ export class Resolver {
 		);
 		assertIdentity(stage, "stage");
 		validateStageGraph(stage.definition);
+		for (const dependency of stage.definition.baseDependencies) {
+			const ownerStageRef = `stage/${parseRef(dependency, "base")}`;
+			const ownerStageIndex = workflow.definition.stages.indexOf(ownerStageRef);
+			if (ownerStageIndex < 0 || ownerStageIndex >= stageIndex) {
+				throw new KernelError(
+					"INVALID_BASE_DEPENDENCY",
+					`Stage ${stageRef} Base dependency ${dependency} must be owned by an earlier Workflow Stage`,
+				);
+			}
+		}
+		const baseMergeContract = this.baseMergeContracts.get(
+			stage.definition.base.mergeContractRef,
+		);
+		if (!baseMergeContract) {
+			throw new KernelError(
+				"UNKNOWN_BASE_MERGE_CONTRACT",
+				`Stage ${stageRef} references unavailable Base merge contract ${stage.definition.base.mergeContractRef}`,
+			);
+		}
 
 		const artifactRefs = new Set([
 			...Object.values(stage.definition.inputs).map(
@@ -1188,6 +1260,7 @@ export class Resolver {
 		}
 
 		const fixedResources = {
+			stageIndex,
 			workflow,
 			stage,
 			artifacts,
@@ -1195,6 +1268,7 @@ export class Resolver {
 			agents,
 			skills,
 			rules: ruleSnapshots,
+			baseMergeContract: snapshotBaseMergeContract(baseMergeContract),
 		};
 		return {
 			schemaVersion: "intent-loom.run-definition/v2",

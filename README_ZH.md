@@ -11,6 +11,7 @@ Intent Loom 是一个面向 AI 辅助软件开发的声明式工程框架与运�
 * **忠实表达 Intent**：系统应忠实记录用户已经提供或明确确认的目标、约束和上下文；Agent 的推断、假设或技术偏好不能伪装成用户事实。
 * **声明式自治 Workflow**：Workflow、Stage、Step、Artifact 与 Gate 以声明资源定义。Kernel 只推进已声明的路径，Agent 不能自行改写路由或绕过治理。
 * **Stage Artifact 优先**：阶段之间通过已治理的 Stage Artifact 交接，而不是依赖聊天上下文、提示词或模型记忆。
+* **受控项目 Base**：Artifact 回答本轮 Intent；Stage 所属 Base 是固定版本的项目级已接受知识快照。只有 Kernel 能通过 Stage 声明的受控合并契约接纳已验证 Artifact。
 * **可追踪的验证**：重要的需求、Decision、Artifact 与 Evidence 应能建立明确关系，使后续方案、代码和验证结果可以追溯其依据。
 * **平台中立**：Kernel 不绑定某个 IDE 或模型。不同宿主通过 MCP Bridge 接入同一协议，并使用各自的 Agent、模型和交互界面完成工作。
 
@@ -44,9 +45,9 @@ Specification (S) → Solution (O) → Implementation (L) → Verification (V) �
 | **Verification** | 证明实现满足已接受的 Specification 与 Solution。 |
 | **Evolution** | 基于反馈、运行事实和新的 Intent 管理下一轮演进。 |
 
-每个 Stage 从输入 Artifact 开始，在工作中形成 Draft；Draft 只有通过适用 Gate 后，才成为可交接的 Stage Artifact。
+每个 Stage 从输入 Artifact 和显式声明、固定版本的 Base 依赖开始，在工作中形成 Draft；Draft 只有通过适用 Gate 后，才成为可交接的 Stage Artifact。已验证 Artifact、新的不可变 Base 快照、独立溯源账本条目和下游交接引用通过 Completion Manifest 一起发布。
 
-> **当前状态**：MVP 目前只实现了 Specification 的单 Stage 最小闭环。其余 Stage 已属于总体架构与路线图，但尚未实现为可执行流程。
+> **当前状态**：MVP 的集成测试 Workflow 已按顺序执行 Specification 与 Solution。Implementation、Verification 与 Evolution 仍是已声明的总体架构和路线图阶段，尚未形成完整可执行流程。
 
 ## 核心概念
 
@@ -56,19 +57,24 @@ Specification (S) → Solution (O) → Implementation (L) → Verification (V) �
 | **Workflow** | 定义一项工作将经过哪些 Stage 的路径。 |
 | **Stage** | 一个受控工作单元，声明输入、输出和内部 Step 图。 |
 | **Artifact** | 可识别、可审阅、可追踪的工程记录。 |
+| **Base** | Stage 拥有的项目级已接受知识快照，带逻辑版本与内容摘要。 |
+| **Completion Manifest** | 将已验证 Artifact、新 Base 快照、溯源账本与下游交接绑定为一个发布单元的记录。 |
 | **Draft** | 尚未通过适用 Gate 的工作中 Artifact。 |
 | **Gate** | Kernel 执行的确定性治理规则，用于判断 Artifact 能否交接。 |
 | **Run** | 一次可追踪、可暂停、可恢复的受控执行过程。 |
 
 ## 当前如何使用
 
-完成 IDE 集成后，可以用一个 Intent 启动 Specification 的最小闭环：
+完成 IDE 集成后，可以用一个 Intent 启动顺序执行的 Specification → Solution 工作流：
 
 ```text
 /intent test 设计一个用于管理健身房会员课程和门店营收统计的应用
 ```
 
-该 Command 会创建一个 Run。IDE 中的 Agent 根据 Kernel 返回的工作请求形成 Specification Draft；如果信息不足，它会提出澄清问题。通过语义审查和 Gate 后，Run 生成可交接的 Specification Artifact。
+该 Command 启动有序的 Specification → Solution Workflow。任一 Stage 信息不足时都可以暂停澄清，
+回答后只恢复该 Stage。Stage 通过审查和 Gate 后，其 Artifact 与精确更新后的 Base 快照成为 `stages`
+列表下一位置的只读输入。下游发现 Artifact/Base 冲突时，当前 Run 终止为 `conflicted`，不会回滚或
+静默启动另一个流程。
 
 未来的新功能入口将采用同样的表达方式：
 

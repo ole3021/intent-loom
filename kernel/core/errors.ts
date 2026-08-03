@@ -1,10 +1,18 @@
+import type { JsonObject } from "./types.ts";
+
+export interface KernelErrorOptions extends ErrorOptions {
+	details?: JsonObject;
+}
+
 export class KernelError extends Error {
 	readonly code: string;
+	readonly details?: JsonObject;
 
-	constructor(code: string, message: string, options?: ErrorOptions) {
+	constructor(code: string, message: string, options?: KernelErrorOptions) {
 		super(message, options);
 		this.name = "KernelError";
 		this.code = code;
+		this.details = options?.details;
 	}
 }
 
@@ -25,7 +33,7 @@ export class AgentWorkRequiredError extends KernelError {
 
 /** Signals that host-supplied Agent output is invalid and may be corrected. */
 export class AgentSubmissionError extends KernelError {
-	constructor(message: string, options?: ErrorOptions) {
+	constructor(message: string, options?: KernelErrorOptions) {
 		super("INVALID_AGENT_SUBMISSION", message, options);
 		this.name = "AgentSubmissionError";
 	}
@@ -33,7 +41,7 @@ export class AgentSubmissionError extends KernelError {
 
 /** Signals that a host-supplied Interaction response may be corrected. */
 export class InteractionSubmissionError extends KernelError {
-	constructor(message: string, options?: ErrorOptions) {
+	constructor(message: string, options?: KernelErrorOptions) {
 		super("INVALID_INTERACTION_SUBMISSION", message, options);
 		this.name = "InteractionSubmissionError";
 	}
