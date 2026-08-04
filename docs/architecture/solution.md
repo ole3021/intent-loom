@@ -10,7 +10,7 @@ Specification。Solution 将已确认的 Feature 与 Context 转化为技术实�
 
 ## 阶段原则
 
-* **忠实承接 Specification**：Solution 同时接收回答本轮 Intent 的 Specification Artifact 与显式声明、固定版本的 Specification Base。缺失事实可在本 Stage 澄清；两者冲突时必须提交终止型 Conflict Report，不修改假设、不回退或重开 Specification。
+* **忠实承接 Specification**：Solution 只接受 Kernel 发布的 `SpecificationHandover`：回答本轮 Intent 的 Specification Artifact 与同一次发布固定的 Specification Base。缺失事实可在本 Stage 澄清；两者冲突时必须提交终止型 Conflict Report，不修改假设、不回退或重开 Specification。
 * **技术设计而非代码实现**：Solution 描述实现设计、变更和技术决策，不产出源代码、函数体、
   测试代码或可执行脚本；文件级组织属于 Implementation。
 * **架构由 Skill 提供**：Stage 的流程与治理保持稳定；具体架构风格由可替换 Skill 提供。第一版
@@ -28,13 +28,15 @@ Specification。Solution 将已确认的 Feature 与 Context 转化为技术实�
 
 | 项目 | Solution 的职责与边界 |
 | --- | --- |
-| 输入 | 本轮已治理的 Specification Artifact、只读且固定版本的 Specification Base，以及 Solution Stage 自己拥有的 Solution Base 快照。 |
+| 输入 | 一个已验证的 `SpecificationHandover`（本轮 Artifact、配对的只读 Base、发布摘要）以及 Solution Stage 自己拥有的 Solution Base 快照。 |
 | 输出 | 经治理的 Solution Artifact，以及随其交接的一组 Solution Test Artifacts。 |
 | 不负责 | 领域设计、领域边界、产品事实、代码或测试代码、文件级组织、交付批次、排期、发布顺序与实施节奏。 |
 | 交接 | Solution Artifact 与 Solution Test Artifacts 成为 Implementation 的技术实施依据；Implementation 不重新设计架构或功能组织。 |
 | 澄清、修订与冲突 | 缺失事实由 Solution 在本 Stage 澄清；可由现有输入修复的问题由 Solution Author 修订。Specification Artifact 与其 Base 冲突时终止为 `conflicted`，不恢复当前 Run。 |
 
 ## Artifact 与 Base
+
+Specification Handover 中的 Artifact 回答“本轮 Intent 变更了什么”；配对的 Specification Base 回答“项目目前已接受的完整产品知识是什么”。Kernel 会校验 Artifact 摘要、Base 摘要和 Completion Manifest 一致，随后才创建 Solution Run；Agent 不得自行替换其中任一部分。
 
 Solution Artifact 回答“本轮 Intent 应采用什么技术方案”；Solution Base 回答“项目目前已接受的
 Solution 知识快照是什么”。同理，当前 Specification Artifact 回答本轮 Intent，而只读

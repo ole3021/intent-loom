@@ -35,7 +35,7 @@ const refPattern =
 	/^(workflow|stage|artifact|gate|agent|base)\/([a-z][a-z0-9-]*)$/;
 const identifierPattern = /^[a-z][a-z0-9-]*$/;
 const resultFieldPattern = /^[a-z][a-zA-Z0-9]*$/;
-const baseMergeContractRefPattern = /^kernel\.base-merge\/[a-z][a-z0-9-]*$/;
+const baseMergeContractRefPattern = /^(?:kernel|stage)\.base-merge\/[a-z][a-z0-9-]*$/;
 const terminalTargets = new Set(["complete", "failed"]);
 const resultTypes = new Set<ResultFieldType>([
 	"boolean",

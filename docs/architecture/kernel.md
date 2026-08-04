@@ -27,6 +27,33 @@ packages/core/          # 唯一发布的 @intent-loom/core 包
 
 Kernel 与 `mcp/` 都参与 Turbo 的构建、类型检查和测试输入。Core 构建时会打包运行时与规范声明资源；目标项目只安装 Core，不需要安装 Bun，也不需要仓库中的 Kernel 源码。发布包的可执行入口使用 Node.js。
 
+## 作者文档运行边界
+
+Kernel 提供通用的作者文档机制，但不拥有任何 Stage 的具体文档契约。当前通用边界接受由上层注入的
+Base schema、Artifact schema、初始化函数和物化函数，然后统一装载版本化 YAML 业务文档，完成解析、
+序列化与 schema 校验调用，以及“校验 Base 和 Artifact → 调用物化函数 → 再校验结果”的执行顺序。
+这些 YAML 是 Gate 后形成的真实业务交付物，不是签入 Stage 目录的合同 schema 副本。Kernel 将契约
+ID 和文档内容视为不透明值，不知道 Specification 的 Concept、业务项或 `add`、`modify`、`retire` 含义。
+
+以 Specification 为例，职责按以下方向组合：
+
+```text
+Specification Stage contracts (Zod schema declarations)
+                         ┐
+                         ├──> Core Specification composition ──> public API
+Kernel generic runtime ──┘
+```
+
+具体 Base/Artifact Zod schema、类型和可选 JSON Schema 投影属于 Specification Stage；版本化 Base
+和增量 Artifact YAML 实例属于运行及持久化结果。具体完整性规则
+与增量物化语义由 Core 的 Specification 装配实现提供；Kernel 只执行被注入的通用机制。因而 Kernel
+不能导入 `workflows/`，也不能登记 `stage/specification/*` 这类具体 Contract ID。若另一个 Stage
+采用同样的 YAML 作者边界，它应提供自己的 schema 与物化函数，而不是把其字段或业务规则加入 Kernel。
+
+这条边界也区分两种校验：Zod schema 判断文档形状，注入的语义函数检查跨记录 ID、引用、版本和
+状态转换；Kernel 的 Gate/发布流程负责何时执行治理与何时使结果可见。JSON Schema 如有需要，只是
+Stage schema 面向特定宿主的生成投影，不替代 Zod 源契约。
+
 ## 运行根目录
 
 | 根目录 | 职责 |
@@ -41,6 +68,7 @@ Kernel 与 `mcp/` 都参与 Turbo 的构建、类型检查和测试输入。Core
 ```text
 kernel/
 ├── base/          # 受控 Base 合并契约注册与固定
+├── artifacts/     # 通用作者文档边界与 Artifact instanceSchema 校验
 ├── contracts/     # Interaction 与 Conflict Report 版本化契约
 ├── core/          # 共享类型与错误
 ├── definitions/   # YAML 解析、严格校验与资源解析

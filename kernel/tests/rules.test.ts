@@ -46,95 +46,15 @@ function failedRule(
 }
 
 describe("Specification Gate Rules", () => {
-	test("schema-conformance rejects a missing declared component", async () => {
+	test("schema-conformance rejects a missing required Artifact field", async () => {
 		const draft = validDraft();
-		delete draft.intent;
+		delete draft.artifactId;
 		const gateResult = await evaluate(draft);
 
 		expect(gateResult.verified).toBe(false);
 		expect(
 			failedRule(gateResult, "kernel.rule/schema-conformance")?.reasons,
-		).toContain("$/intent is required");
+		).toContain("$/artifactId is required");
 	});
 
-	test("identity-integrity rejects duplicate nested identities", async () => {
-		const draft = validDraft();
-		const feature = (draft.features as JsonObject[])[0] as JsonObject;
-		const criterion = (
-			feature.acceptanceCriteria as JsonObject[]
-		)[0] as JsonObject;
-		criterion.id = "REQ-001";
-		const gateResult = await evaluate(draft);
-
-		expect(gateResult.verified).toBe(false);
-		expect(
-			failedRule(gateResult, "kernel.rule/identity-integrity")?.reasons.some(
-				(reason) => reason.includes("duplicates identity REQ-001"),
-			),
-		).toBe(true);
-	});
-
-	test("reference-integrity rejects a dangling local reference", async () => {
-		const draft = validDraft();
-		const feature = (draft.features as JsonObject[])[0] as JsonObject;
-		feature.intentRef = "INT-missing";
-		const gateResult = await evaluate(draft);
-
-		expect(gateResult.verified).toBe(false);
-		expect(
-			failedRule(gateResult, "kernel.rule/reference-integrity")?.reasons,
-		).toContain("intentRef references missing identity INT-missing");
-	});
-
-	test("reference-integrity rejects an unmaterialized confirmation source", async () => {
-		const draft = validDraft();
-		(draft.decisions as JsonObject[]).push({
-			id: "DEC-001",
-			statement: "用户确认使用完整范围",
-			sourceRefs: ["confirmation/missing/scope"],
-		});
-		const gateResult = await evaluate(draft);
-
-		expect(gateResult.verified).toBe(false);
-		expect(
-			failedRule(gateResult, "kernel.rule/reference-integrity")?.reasons,
-		).toContain(
-			"sourceRefs contains unresolved source confirmation/missing/scope",
-		);
-	});
-
-	test("traceability does not invent a pass when source data is absent", async () => {
-		const draft = validDraft();
-		const feature = (draft.features as JsonObject[])[0] as JsonObject;
-		const requirement = (feature.requirements as JsonObject[])[0] as JsonObject;
-		delete requirement.sourceRefs;
-		const gateResult = await evaluate(draft);
-
-		expect(gateResult.verified).toBe(false);
-		expect(
-			failedRule(gateResult, "kernel.rule/traceability")?.reasons.length,
-		).toBeGreaterThan(0);
-	});
-
-	test("required-relations checks Context verification criteria", async () => {
-		const draft = validDraft();
-		(draft.contexts as JsonObject[]).push({
-			id: "CTX-001",
-			intentRef: "INT-001",
-			rules: [
-				{
-					id: "RULE-C-001",
-					statement: "提醒内容应可理解",
-					sourceRefs: ["input-intent"],
-				},
-			],
-			verificationCriteria: [],
-		});
-		const gateResult = await evaluate(draft);
-
-		expect(gateResult.verified).toBe(false);
-		expect(
-			failedRule(gateResult, "kernel.rule/required-relations")?.reasons,
-		).toContain("contexts[0] requires verification-criterion");
-	});
 });

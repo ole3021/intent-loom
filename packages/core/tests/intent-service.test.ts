@@ -213,13 +213,19 @@ describe("Intent host service", () => {
 		});
 
 		const revised = validDraft("交付范围");
-		const feature = (revised.features as JsonObject[])[0] as JsonObject;
-		const requirement = (feature.requirements as JsonObject[])[0] as JsonObject;
-		requirement.sourceRefs = ["DEC-001"];
-		(revised.decisions as JsonObject[]).push({
+		const metadata = revised.metadata as JsonObject;
+		(metadata.sources as JsonObject[]).push({
+			id: "SRC-confirmed-scope",
+			kind: "confirmation",
+			locator: sourceRef,
+			description: "用户确认采用最小交付范围",
+		});
+		(metadata.decisions as JsonObject[]).push({
 			id: "DEC-001",
 			statement: "本次采用最小交付范围",
-			sourceRefs: [sourceRef],
+			rationale: "基于澄清确认",
+			status: "active",
+			sourceRefs: ["SRC-confirmed-scope"],
 		});
 		await service.submitAgent(runId, "form-draft", {
 			artifacts: { specification: revised },
@@ -229,58 +235,32 @@ describe("Intent host service", () => {
 		});
 
 		expect(completed.status).toBe("completed");
-		expect(
-			(
-				((completed.artifacts as JsonObject).specification as JsonObject)
-					.decisions as JsonObject[]
-			)[0]?.sourceRefs,
-		).toEqual([sourceRef]);
+		const completedSpecification = (completed.artifacts as JsonObject)
+			.specification as JsonObject;
+		const completedMetadata = completedSpecification.metadata as JsonObject;
+		expect(((completedMetadata.decisions as JsonObject[])[0])?.sourceRefs).toEqual([
+			"SRC-confirmed-scope",
+		]);
 	});
 
-	test("returns Gate feedback and stops an unchanged cross-submission loop", async () => {
+	test("keeps an invalid Artifact submission retryable before review", async () => {
 		const service = await serviceFixture();
 		const started = await service.start("feat", "用户需要重置密码");
 		const runId = started.runId as string;
 		const rejectedDraft = gateRejectedDraft();
 
-		const rejectOnce = async () => {
-			await service.submitAgent(runId, "form-draft", {
+		await expect(
+			service.submitAgent(runId, "form-draft", {
 				artifacts: { specification: rejectedDraft },
-			});
-			return service.submitAgent(runId, "semantic-review", {
-				result: { reviewDisposition: "accepted" },
-			});
-		};
-
-		const first = await rejectOnce();
-		expect(first.status).toBe("waiting");
-		expect(first.currentStep).toBe("form-draft");
-		expect(first.gateResults).toMatchObject({
-			specification: { verified: false },
-		});
-		expect((first.pendingAgentWork as JsonObject).gateFeedback).toMatchObject({
-			specification: {
-				verified: false,
-				rules: [
-					{
-						ruleRef: "kernel.rule/required-relations",
-						reasons: ["features[0] requires acceptance-criterion"],
-					},
-				],
-			},
-		});
-
-		const second = await rejectOnce();
-		expect(second.status).toBe("waiting");
-		expect(second.currentStep).toBe("form-draft");
-
-		const third = await rejectOnce();
-		expect(third.status).toBe("failed");
-		expect(third.failureCode).toBe("NON_CONVERGING_REVISION");
-		expect(third.failureReason).toContain("rejected 3 times without a change");
-		expect(third.pendingAgentWork).toBeUndefined();
-
-		const persisted = await service.runtime.store.loadRun(runId);
-		expect(persisted.revisionGuards.specification?.unchangedRejections).toBe(3);
+			}),
+		).rejects.toBeInstanceOf(AgentSubmissionError);
+		const persisted = await service.status(runId);
+		expect(persisted.status).toBe("waiting");
+		expect(persisted.currentStep).toBe("form-draft");
+		const errors = (persisted.pendingAgentWork as JsonObject)
+			.submissionErrors as string[] | undefined;
+		expect(errors?.[0]).toContain(
+			"/artifactId is required",
+		);
 	});
 });

@@ -1,4 +1,4 @@
-import { cp, mkdtemp } from "node:fs/promises";
+import { cp, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -24,6 +24,26 @@ export async function createSpecificationMvpDefinitionRoot(): Promise<string> {
 			"specification-mvp.yaml",
 		),
 		join(root, "workflows", "specification-mvp.yaml"),
+	);
+
+	// Kernel tests exercise generic workflow behaviour.  The production
+	// Specification merge contract lives in Core and is deliberately registered
+	// by Core's runtime factory, so this standalone fixture must keep using the
+	// generic contract that the plain Kernel registers by default.
+	const specificationStagePath = join(
+		root,
+		"workflows",
+		"stages",
+		"specification",
+		"specification.yaml",
+	);
+	const specificationStage = await readFile(specificationStagePath, "utf8");
+	await writeFile(
+		specificationStagePath,
+		specificationStage.replace(
+			"stage.base-merge/specification-current-snapshot",
+			"kernel.base-merge/provisional-artifact-collection",
+		),
 	);
 
 	return root;

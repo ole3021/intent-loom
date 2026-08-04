@@ -1,237 +1,94 @@
-# Defines the Specification output's semantic components and exact submitted value.
+# Host-facing projection of the Zod contract in contracts/specification-artifact.schema.ts.
+# The Zod schema remains the canonical runtime contract; this projection gives Authors
+# and Gates the shape they must submit before the stage-owned materializer runs.
 schemaVersion: intent-loom.artifact/v1alpha3
 id: output-specification
 kind: SpecificationArtifact
-
-# Component metadata is consumed by governance rules. It is not an Artifact value wrapper.
-components:
-  intent:
-    kind: Intent
-    idPrefix: INT-
-  features:
-    type: array
-    items:
-      kind: Feature
-      idPrefix: FEA-
-  contexts:
-    type: array
-    items:
-      kind: Context
-      idPrefix: CTX-
-  decisions:
-    type: array
-    items:
-      kind: Decision
-      idPrefix: DEC-
-  evidence:
-    type: array
-    items:
-      kind: Evidence
-      idPrefix: EVD-
-
-# JSON Schema for the value submitted at artifacts.specification.
 instanceSchema:
   $schema: https://json-schema.org/draft/2020-12/schema
   type: object
   additionalProperties: false
-  required: [intent, features, contexts, decisions, evidence]
+  required: [schemaVersion, artifactId, createdAt, intentInputs, metadata, conceptChanges]
   properties:
-    intent:
-      $ref: "#/$defs/intent"
-    features:
-      type: array
-      items:
-        $ref: "#/$defs/feature"
-    contexts:
-      type: array
-      items:
-        $ref: "#/$defs/context"
-    decisions:
-      type: array
-      items:
-        $ref: "#/$defs/decision"
-    evidence:
-      type: array
-      items:
-        $ref: "#/$defs/evidence"
-  $defs:
-    sourceRefs:
+    schemaVersion: { const: intent-loom.specification-artifact/v1 }
+    artifactId: { type: string, pattern: '^SPA-[A-Za-z0-9._-]+$' }
+    # The canonical Zod contract performs the ISO timestamp validation. The
+    # Kernel's deliberately minimal JSON Schema validator has no format plugin.
+    createdAt: { type: string, minLength: 1 }
+    intentInputs:
       type: array
       minItems: 1
-      uniqueItems: true
       items:
-        type: string
-        minLength: 1
-    intent:
+        type: object
+        additionalProperties: false
+        required: [id, summary, sourceRefs]
+        properties:
+          id: { type: string, pattern: '^INI-[A-Za-z0-9._-]+$' }
+          summary: { type: string, minLength: 1 }
+          sourceRefs: { type: array, minItems: 1, items: { type: string, pattern: '^SRC-[A-Za-z0-9._-]+$' } }
+    metadata:
       type: object
       additionalProperties: false
-      required: [id, objective]
+      required: [sources, decisions, assumptions, decisionChanges, assumptionChanges]
       properties:
-        id:
-          type: string
-          pattern: "^INT-[A-Za-z0-9._-]+$"
-        objective:
-          type: string
-          minLength: 1
-    requirement:
-      type: object
-      additionalProperties: false
-      required: [id, statement, sourceRefs]
-      properties:
-        id:
-          type: string
-          pattern: "^REQ-[A-Za-z0-9._-]+$"
-        statement:
-          type: string
-          minLength: 1
-        sourceRefs:
-          $ref: "#/$defs/sourceRefs"
-    rule:
-      type: object
-      additionalProperties: false
-      required: [id, statement, sourceRefs]
-      properties:
-        id:
-          type: string
-          pattern: "^RULE-[A-Za-z0-9._-]+$"
-        statement:
-          type: string
-          minLength: 1
-        sourceRefs:
-          $ref: "#/$defs/sourceRefs"
-    acceptanceCriterion:
-      type: object
-      additionalProperties: false
-      required: [id, statement, verifiesRequirements]
-      properties:
-        id:
-          type: string
-          pattern: "^AC-[A-Za-z0-9._-]+$"
-        statement:
-          type: string
-          minLength: 1
-        verifiesRequirements:
-          type: array
-          minItems: 1
-          uniqueItems: true
-          items:
-            type: string
-            minLength: 1
-    verificationCriterion:
-      type: object
-      additionalProperties: false
-      required: [id, statement, verifies]
-      properties:
-        id:
-          type: string
-          pattern: "^VC-[A-Za-z0-9._-]+$"
-        statement:
-          type: string
-          minLength: 1
-        verifies:
-          type: array
-          minItems: 1
-          uniqueItems: true
-          items:
-            type: string
-            minLength: 1
-    feature:
-      type: object
-      additionalProperties: false
-      required:
-        [id, intentRef, title, requirements, rules, acceptanceCriteria]
-      properties:
-        id:
-          type: string
-          pattern: "^FEA-[A-Za-z0-9._-]+$"
-        intentRef:
-          type: string
-          pattern: "^INT-[A-Za-z0-9._-]+$"
-        title:
-          type: string
-          minLength: 1
-        requirements:
-          type: array
-          items:
-            $ref: "#/$defs/requirement"
-        rules:
-          type: array
-          items:
-            $ref: "#/$defs/rule"
-        acceptanceCriteria:
-          type: array
-          items:
-            $ref: "#/$defs/acceptanceCriterion"
-    context:
-      type: object
-      additionalProperties: false
-      required: [id, intentRef, title, rules, verificationCriteria]
-      properties:
-        id:
-          type: string
-          pattern: "^CTX-[A-Za-z0-9._-]+$"
-        intentRef:
-          type: string
-          pattern: "^INT-[A-Za-z0-9._-]+$"
-        title:
-          type: string
-          minLength: 1
-        rules:
-          type: array
-          items:
-            $ref: "#/$defs/rule"
-        verificationCriteria:
-          type: array
-          items:
-            $ref: "#/$defs/verificationCriterion"
-    decision:
-      type: object
-      additionalProperties: false
-      required: [id, statement, sourceRefs]
-      properties:
-        id:
-          type: string
-          pattern: "^DEC-[A-Za-z0-9._-]+$"
-        statement:
-          type: string
-          minLength: 1
-        sourceRefs:
-          $ref: "#/$defs/sourceRefs"
-    evidence:
-      type: object
-      additionalProperties: false
-      required: [id, type, statement, sourceRefs]
-      properties:
-        id:
-          type: string
-          pattern: "^EVD-[A-Za-z0-9._-]+$"
-        type:
-          type: string
-          minLength: 1
-        statement:
-          type: string
-          minLength: 1
-        sourceRefs:
-          $ref: "#/$defs/sourceRefs"
-
-# A valid value example is part of the host-facing authoring contract.
+        sources: { type: array, items: { type: object } }
+        decisions: { type: array, items: { type: object } }
+        assumptions: { type: array, items: { type: object } }
+        decisionChanges: { type: array, items: { type: object } }
+        assumptionChanges: { type: array, items: { type: object } }
+    conceptChanges:
+      type: array
+      minItems: 1
+      items:
+        type: object
+        additionalProperties: false
+        required: [conceptId, add, modify, retire]
+        properties:
+          conceptId: { type: string, pattern: '^CON-[A-Za-z0-9._-]+$' }
+          concept: { type: object }
+          conceptPatch: { type: object }
+          add: { type: array, items: { type: object } }
+          modify: { type: array, items: { type: object } }
+          retire: { type: array, items: { type: object } }
 instanceExample:
-  intent:
-    id: INT-001
-    objective: 用户可以完成目标操作
-  features:
-    - id: FEA-001
-      intentRef: INT-001
-      title: 目标操作
-      requirements:
-        - id: REQ-001
-          statement: 用户可以完成目标操作
-          sourceRefs: [input-intent]
-      rules: []
-      acceptanceCriteria:
-        - id: AC-001
-          statement: 当用户执行操作时，可以观察到目标结果
-          verifiesRequirements: [REQ-001]
-  contexts: []
-  decisions: []
-  evidence: []
+  schemaVersion: intent-loom.specification-artifact/v1
+  artifactId: SPA-001
+  createdAt: '2026-08-04T00:00:00Z'
+  intentInputs:
+    - id: INI-001
+      summary: 用户可以完成目标操作
+      sourceRefs: [SRC-intent-001]
+  metadata:
+    sources:
+      - id: SRC-intent-001
+        kind: user-input
+        locator: input-intent
+        description: 本轮用户 Intent
+    decisions: []
+    assumptions: []
+    decisionChanges: []
+    assumptionChanges: []
+  conceptChanges:
+    - conceptId: CON-goal-operation
+      concept:
+        name: 目标操作
+        summary: 用户面向的目标操作能力
+        sourceRefs: [SRC-intent-001]
+      add:
+        - item:
+            id: ITEM-goal-operation
+            kind: requirement
+            title: 完成目标操作
+            statement: 用户可以完成目标操作
+            sourceRefs: [SRC-intent-001]
+            decisionRefs: []
+            assumptionRefs: []
+            relations: []
+          impact:
+            intentInputRefs: [INI-001]
+            sourceRefs: [SRC-intent-001]
+            decisionRefs: []
+            assumptionRefs: []
+            impactedItemRefs: []
+      modify: []
+      retire: []

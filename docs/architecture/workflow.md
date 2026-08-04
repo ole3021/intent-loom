@@ -42,6 +42,31 @@ stages:
 Kernel 从索引 `0` 开始，当前 Stage 完成后只执行索引 `+1` 的 Stage。Workflow 不声明反向转移、
 跳转或分支，也不会重开已完成 Stage 或自动重跑下游 Stage。
 
+## 声明所有权与运行边界
+
+Workflow 资源层拥有 Workflow/Stage 定义及其契约引用：Workflow 声明有序 Stage 引用，Stage 声明
+输入输出槽、Base 与合并契约引用、Step 图和所需治理资源。某个 Stage 专用的作者文档契约则与该
+Stage 共置。例如 Specification 的两个具体 Base/Artifact Zod schema 位于
+[`workflows/stages/specification/contracts/`](../../workflows/stages/specification/contracts/)，
+因为其中的字段、类型、Contract ID 和增量变化含义都属于 Specification，而不是通用 Kernel。
+
+“与 Stage 共置”只表示声明所有权，不表示 Workflow 目录负责运行。这里不得放 YAML 解析、序列化、
+校验执行、物化执行框架或 Gate 运行时代码。Kernel 提供 schema 无关的通用机制；Core 是组合边界，
+同时依赖 Stage 契约和 Kernel，把具体 schema 及语义函数注入通用机制。允许的方向如下：
+
+```text
+Workflow ──references──> Stage declarations/contracts
+Core ──imports─────────> Stage contracts
+Core ──injects─────────> Kernel generic mechanisms
+Kernel ──must not import workflows──────────────────────
+```
+
+因此，新增或升级一个 Stage 的业务文档格式时，应在该 Stage 的声明与 schema 中演进，并由 Workflow
+显式更新引用、由 Core 更新装配；不能通过在 Kernel 中硬编码具体 Stage 字段实现隐式接线。YAML
+是人和 Agent 的主要作者格式，Zod 是具体 Stage 的可执行源契约；JSON Schema 只在宿主需要时从该
+源契约投影。版本化 Base YAML 和增量 Artifact YAML 是 Gate 后生成、由 Kernel 装载和持久化的业务
+交付物，而不是 `contracts/` 中随源码维护的 schema 文件。
+
 ## Stage
 
 Stage 是 Workflow 的组成单元，不是某份业务文档或某次运行的实例。它定义一个阶段如何把输入

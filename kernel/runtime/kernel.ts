@@ -77,6 +77,9 @@ export class Kernel {
 			);
 		}
 		const resolved = await this.resolver.resolve(workflowRef, stageIndex);
+		if (stageHandoff) {
+			await this.validateStageHandoff(input, handedOffBases, stageHandoff);
+		}
 		const definition = await this.pinBaseSnapshots(resolved, handedOffBases);
 		const now = new Date().toISOString();
 		const run: RunRecord = {
@@ -171,6 +174,8 @@ export class Kernel {
 				sourceDefinitionId: outcome.run.definitionId,
 				completionManifestId: manifest.id,
 				artifacts: structuredClone(manifest.artifacts),
+				base: structuredClone(manifest.base),
+				handoff: structuredClone(manifest.handoff),
 			},
 		);
 		return this.run(nextRun.id, adapters, options);
@@ -249,5 +254,71 @@ export class Kernel {
 			),
 			baseSnapshots,
 		};
+	}
+
+	/**
+	 * A stage handoff is not merely provenance: it pins the exact published
+	 * Artifact values to the exact Base snapshot from the same publication.
+	 * Validate it before creating the downstream Run so a caller cannot mix a
+	 * valid Artifact with a different Specification Base.
+	 */
+	private async validateStageHandoff(
+		input: JsonObject,
+		handedOffBases: Record<string, BaseSnapshot>,
+		handoff: StageHandoff,
+	): Promise<void> {
+		const source = await this.store.loadRun(handoff.sourceRunId);
+		const manifest = source.completionManifest;
+		if (source.status !== "completed" || !manifest) {
+			throw new KernelError(
+				"ARTIFACT_NOT_PUBLISHED",
+				`Stage handoff source Run ${handoff.sourceRunId} has no published Completion Manifest`,
+			);
+		}
+		if (
+			source.stageRef !== handoff.sourceStageRef ||
+			source.definitionId !== handoff.sourceDefinitionId ||
+			manifest.id !== handoff.completionManifestId ||
+			stableJson(manifest.artifacts) !== stableJson(handoff.artifacts) ||
+			stableJson(manifest.base) !== stableJson(handoff.base) ||
+			stableJson(manifest.handoff) !== stableJson(handoff.handoff)
+		) {
+			throw new KernelError(
+				"INVALID_STAGE_HANDOFF",
+				`Stage handoff does not match published Completion Manifest ${manifest.id}`,
+			);
+		}
+		if (
+			handoff.handoff.baseRef !== handoff.base.ref ||
+			handoff.handoff.baseVersion !== handoff.base.version ||
+			handoff.handoff.baseDigest !== handoff.base.digest ||
+			stableJson(handoff.handoff.artifactIds) !==
+				stableJson(handoff.artifacts.map(({ id }) => id))
+		) {
+			throw new KernelError(
+				"INVALID_STAGE_HANDOFF",
+				"Stage handoff Artifact and Base summary is inconsistent",
+			);
+		}
+		const handedOffBase = handedOffBases[handoff.base.ref];
+		if (
+			!handedOffBase ||
+			handedOffBase.version !== handoff.base.version ||
+			handedOffBase.contentDigest !== handoff.base.digest
+		) {
+			throw new KernelError(
+				"INVALID_STAGE_HANDOFF",
+				`Stage handoff must supply published Base ${handoff.base.ref} with its paired Artifact outputs`,
+			);
+		}
+		for (const artifact of handoff.artifacts) {
+			const value = input[artifact.output];
+			if (!isObject(value) || sha256(stableJson(value)) !== artifact.digest) {
+				throw new KernelError(
+					"INVALID_STAGE_HANDOFF",
+					`Stage handoff Artifact output ${artifact.output} does not match its published digest`,
+				);
+			}
+		}
 	}
 }

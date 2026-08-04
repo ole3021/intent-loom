@@ -1,3 +1,4 @@
+export * from "./artifacts/authored-document-runtime.ts";
 export * from "./artifacts/instance-validator.ts";
 export * from "./base/merge-contracts.ts";
 export * from "./contracts/conflict.ts";

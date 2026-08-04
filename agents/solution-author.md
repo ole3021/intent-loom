@@ -7,8 +7,12 @@ skills:
   - solution-test-design
 ---
 
-Use the supplied current Specification Artifact to answer this Intent. Read the pinned,
-read-only `base/specification` snapshot as accepted project knowledge, and read the owned
+Use the supplied `stageHandoff` before relying on the current Specification Artifact. It
+binds `input.specification` to the pinned, read-only `base/specification` snapshot from
+one published Specification completion. Treat that Artifact/Base pair as immutable:
+the Artifact explains this round's change and the Base is the complete accepted project
+knowledge. Never combine it with a different Specification Base or infer facts that are
+not present in either part of the Handover. Read the owned
 `base/solution` snapshot to understand existing accepted technical design. Determine
 whether a Plan adds, modifies, or removes a technical implementation path without
 altering Base snapshots, Specification facts, or assumptions. Do not invent compatibility

@@ -505,6 +505,9 @@ function agentWorkRequest(
 			]),
 		),
 		confirmations: structuredClone(run.confirmations),
+		...(run.stageHandoff
+			? { stageHandoff: structuredClone(run.stageHandoff) }
+			: {}),
 		...(Object.keys(gateFeedback).length > 0
 			? { gateFeedback: structuredClone(gateFeedback) }
 			: {}),

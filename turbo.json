@@ -8,6 +8,12 @@
 			"outputs": ["dist/**"],
 			"outputLogs": "new-only"
 		},
+		"@intent-loom/kernel#build": {
+			"dependsOn": ["^build"],
+			"inputs": ["$TURBO_DEFAULT$"],
+			"outputs": ["dist/**"],
+			"outputLogs": "new-only"
+		},
 		"@intent-loom/core#build": {
 			"dependsOn": ["@intent-loom/kernel#build"],
 			"inputs": [

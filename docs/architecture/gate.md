@@ -40,6 +40,12 @@ Kernel 提供以下稳定的 Rule 类型与执行语义。它们是可复用的�
 | `traceability` | 必需对象是否可沿声明关系追溯到允许来源。 | 必需对象、允许来源与关系路径。 |
 | `required-relations` | 必需对象之间的关系是否存在并满足基数或类型约束。 | 主体、关系、目标与适用范围。 |
 
+Specification 还需要一组由 Core 注册、但不由 Kernel 硬编码字段的阶段语义 Rule：它校验增量
+Artifact 能否应用到当前 Base。例如新旧 ID 不重复、引用可在 Base 或本轮新增记录中解析、退役 Item
+不可修改、Source 只新增、Decision/Assumption 状态转换合法，以及每个操作都带完整影响链。该 Rule
+的输入是已固定的当前 Base 与 Artifact；它通过后才允许物化器更新 Base。语义审查仍负责判断内容
+是否忠实于用户意图，不能用此 Rule 代替。
+
 当新的阶段需求不能由这些原语表达时，应新增一个经过注册的 Rule 类型及其 Kernel 执行器；Gate 仍只
 引用该 Rule 并提供配置。不得在单个 Gate 中写入不可验证的任意脚本或业务代码。
 

@@ -5,42 +5,17 @@ export function validDraft(
 	statement = "用户可以完成目标操作",
 ): JsonObject {
 	return {
-		intent: {
-			id: "INT-001",
-			objective: title,
-		},
-		features: [
-			{
-				id: "FEA-001",
-				intentRef: "INT-001",
-				title,
-				requirements: [
-					{
-						id: "REQ-001",
-						statement,
-						sourceRefs: ["input-intent"],
-					},
-				],
-				rules: [],
-				acceptanceCriteria: [
-					{
-						id: "AC-001",
-						statement: `当用户执行操作时，系统应满足：${statement}`,
-						verifiesRequirements: ["REQ-001"],
-					},
-				],
-			},
-		],
-		contexts: [],
-		decisions: [],
-		evidence: [],
+		schemaVersion: "intent-loom.specification-artifact/v1",
+		artifactId: "SPA-001", createdAt: "2026-08-04T00:00:00Z",
+		intentInputs: [{ id: "INI-001", summary: title, sourceRefs: ["SRC-intent-001"] }],
+		metadata: { sources: [{ id: "SRC-intent-001", kind: "user-input", locator: "input-intent", description: "Test intent" }], decisions: [], assumptions: [], decisionChanges: [], assumptionChanges: [] },
+		conceptChanges: [{ conceptId: "CON-goal", concept: { name: title, summary: title, sourceRefs: ["SRC-intent-001"] }, add: [{ item: { id: "ITEM-goal", kind: "requirement", title, statement, sourceRefs: ["SRC-intent-001"], decisionRefs: [], assumptionRefs: [], relations: [] }, impact: { intentInputRefs: ["INI-001"], sourceRefs: ["SRC-intent-001"], decisionRefs: [], assumptionRefs: [], impactedItemRefs: [] } }], modify: [], retire: [] }],
 	};
 }
 
 export function gateRejectedDraft(): JsonObject {
 	const draft = validDraft("密码重置", "用户可以重置遗忘的密码");
-	const feature = (draft.features as JsonObject[])[0] as JsonObject;
-	feature.acceptanceCriteria = [];
+	delete draft.artifactId;
 	return draft;
 }
 

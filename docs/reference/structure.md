@@ -48,6 +48,9 @@ workflows/
     │   ├── artifacts/
     │   │   ├── input-intent.yaml
     │   │   └── output-specification.yaml
+    │   ├── contracts/              # Specification Base/Artifact Zod 契约
+    │   │   ├── specification-base.schema.ts
+    │   │   └── specification-artifact.schema.ts
     │   └── gates/
     │       └── specification.yaml
     └── solution/
@@ -60,6 +63,13 @@ workflows/
 Workflow 的 `stages` 数组是执行顺序的唯一来源；YAML 映射键顺序不参与运行语义。
 `sharedArtifacts` 只声明允许读取的稳定输入，不控制推进，也不允许修改已完成 Stage Artifact。
 
+Specification 的 `contracts/` 是 Stage 专用的可执行契约层：两个 `.schema.ts` 文件分别定义 Base
+和增量 Artifact 的 Zod schema、类型与可选 JSON Schema 投影。该目录没有重复的 YAML schema 副本，
+也没有解析器、物化器、Gate 或其他运行时实现。版本化 Base YAML 与增量 Artifact YAML 是通过 Gate
+后创建并由 Kernel 装载、校验、物化和持久化的业务交付物，不是仓库声明资源。现有
+`specification.yaml` 的输出槽仍引用 `artifacts/output-specification.yaml`；新增契约由 Core 导出，
+但尚未替换这条现有 Workflow 接线。
+
 ## Kernel 与 Core
 
 ```text
@@ -68,7 +78,7 @@ kernel/
 ├── contracts/                      # Interaction 与 Conflict Report 契约
 ├── core/                           # 共享类型与错误
 ├── definitions/                    # YAML 解析、严格声明校验与资源解析
-├── artifacts/                      # Artifact instanceSchema 校验
+├── artifacts/                      # 通用作者文档边界与 Artifact instanceSchema 校验
 ├── governance/                     # Gate Runner 与 Kernel Rule
 ├── persistence/                    # Run、Artifact、Base、Manifest、账本与冲突报告持久化
 ├── ports/                          # Agent 与 Interaction 的运行时边界
@@ -80,6 +90,7 @@ kernel/
 packages/core/
 ├── src/                            # 包导出
 ├── runtime/                        # IntentService、Node CLI 与 Core Runtime 装配
+│   └── stages/specification.ts     # 注入 schema、完整性检查与增量物化语义
 ├── scripts/                        # 打包 Kernel、MCP 与声明资源
 └── tests/                          # Core 对外服务测试
 ```

@@ -14,7 +14,7 @@ outputs:
 
 base:
   ref: base/specification
-  mergeContractRef: kernel.base-merge/provisional-artifact-collection
+  mergeContractRef: stage.base-merge/specification-current-snapshot
 baseDependencies: []
 
 # Kernel advances this declared graph. Each Step binds only the resources it needs.

@@ -79,9 +79,9 @@ describe("Specification Kernel MVP", () => {
 					execute: () => {
 						throw new Error("Interaction must not run before Agent Work");
 					},
-				},
-			},
-		);
+					},
+					},
+				);
 
 		expect(outcome.run.status).toBe("waiting");
 		expect(outcome.run.currentStep).toBe("form-draft");
@@ -160,10 +160,6 @@ describe("Specification Kernel MVP", () => {
 		);
 		expect(definition.rules.map(({ ref }) => ref)).toEqual([
 			"kernel.rule/schema-conformance",
-			"kernel.rule/identity-integrity",
-			"kernel.rule/reference-integrity",
-			"kernel.rule/traceability",
-			"kernel.rule/required-relations",
 		]);
 	});
 
@@ -174,9 +170,12 @@ describe("Specification Kernel MVP", () => {
 			"团队任务看板",
 			"项目成员能看到分配给自己的任务",
 		);
-		(revised.decisions as JsonObject[]).push({
+		const metadata = revised.metadata as JsonObject;
+		(metadata.decisions as JsonObject[]).push({
 			id: "DEC-001",
 			statement: "通知仅发送给任务负责人",
+			rationale: "用户确认通知范围",
+			status: "active",
 			sourceRefs: [confirmationRef("notification-scope", "scope")],
 		});
 
@@ -220,7 +219,7 @@ describe("Specification Kernel MVP", () => {
 								requestId: "notification-scope",
 								answers: { scope: "assignee" },
 							},
-						},
+					},
 					],
 				},
 			),
@@ -338,26 +337,17 @@ describe("Specification Kernel MVP", () => {
 	test("routes a normal verified:false Gate result back to Draft without an Artifact", async () => {
 		const root = await fixtureWorkspace();
 		const kernel = new Kernel(root);
-		const outcome = await kernel.start(
+		await expect(
+			kernel.start(
 			"workflow/specification-mvp",
 			sampleIntent,
 			adapters({
 				"form-draft": [specificationOutput(gateRejectedDraft())],
 				"semantic-review": [{ result: { reviewDisposition: "accepted" } }],
 			}),
-			{ maxSteps: 3 },
-		);
-
-		expect(outcome.run.status).toBe("running");
-		expect(outcome.run.currentStep).toBe("form-draft");
-		expect(outcome.run.gateResults.specification?.verified).toBe(false);
-		expect(outcome.run.gateResults.specification?.rules).toContainEqual({
-			ruleRef: "kernel.rule/required-relations",
-			verified: false,
-			reasons: ["features[0] requires acceptance-criterion"],
-		});
-		expect(outcome.artifacts).toBeUndefined();
-		expect(outcome.run.artifactPaths).toBeUndefined();
+				{ maxSteps: 3 },
+			),
+		).rejects.toBeInstanceOf(AgentSubmissionError);
 		expect(await kernel.store.loadBase("base/specification")).toBeUndefined();
 	});
 
@@ -591,12 +581,7 @@ describe("Specification Kernel MVP", () => {
 		).toContain("artifacts.specification/components is not allowed");
 
 		const traceDraft = validDraft();
-		const traceFeature = (traceDraft.features as JsonObject[])[0] as JsonObject;
-		const traceRequirement = (
-			traceFeature.requirements as JsonObject[]
-		)[0] as JsonObject;
-		delete traceRequirement.sourceRefs;
-		traceRequirement.trace = ["input-intent"];
+		delete traceDraft.artifactId;
 		await expect(
 			kernel.run(waiting.run.id, {
 				agent: {
@@ -612,10 +597,7 @@ describe("Specification Kernel MVP", () => {
 
 		const traceRejected = await kernel.store.loadRun(waiting.run.id);
 		expect(traceRejected.pendingAgentWork?.submissionErrors?.[0]).toContain(
-			"/sourceRefs is required",
-		);
-		expect(traceRejected.pendingAgentWork?.submissionErrors?.[0]).toContain(
-			"/trace is not allowed",
+			"/artifactId is required",
 		);
 		expect(traceRejected.submissionRejections).toHaveLength(3);
 
@@ -729,8 +711,8 @@ describe("Specification Kernel MVP", () => {
 		await writeFile(
 			gatePath,
 			gate.replace(
-				"subjects: [feature, context, criterion]",
-				"subjects: invalid",
+			"ruleRef: kernel.rule/schema-conformance",
+			"ruleRef: kernel.rule/schema-conformance\n    config: invalid",
 			),
 		);
 		await expect(
@@ -738,7 +720,7 @@ describe("Specification Kernel MVP", () => {
 				"workflow/specification-mvp",
 			),
 		).rejects.toThrow(
-			"config.subjects must be a non-empty unique string array",
+			"gate.rules[0].config must be an object",
 		);
 	});
 
@@ -1439,6 +1421,28 @@ stages:
 		const manifest = outcome.run.completionManifest;
 		expect(manifest?.schemaVersion).toBe("intent-loom.completion-manifest/v1");
 		if (!manifest) throw new Error("Completion Manifest was not persisted");
+		// The downstream Solution Run receives both the Specification Artifact and
+		// the exact Base snapshot produced in the same Specification publication.
+		// This is the executable SpecificationHandover contract.
+		expect(outcome.run.stageHandoff).toMatchObject({
+			sourceStageRef: "stage/specification",
+			artifacts: [
+				{
+					output: "specification",
+					ref: "artifact/output-specification",
+				},
+			],
+			base: {
+				ref: "base/specification",
+				version: handedOffSpecificationBase?.version,
+				digest: handedOffSpecificationBase?.contentDigest,
+			},
+			handoff: {
+				baseRef: "base/specification",
+				baseVersion: handedOffSpecificationBase?.version,
+				baseDigest: handedOffSpecificationBase?.contentDigest,
+			},
+		});
 		expect(manifest.runId).toBe(outcome.run.id);
 		expect(manifest.base.ref).toBe("base/solution");
 		expect(manifest.base.version).toBe(1);
@@ -1508,6 +1512,28 @@ stages:
 		expect(specificationLedger[0]?.manifest.id).toBe(
 			`completion/${specificationLedger[0]?.sourceRunId}`,
 		);
+
+		// A caller cannot splice a different Artifact value into an otherwise valid
+		// published handoff. Validation happens before the target Stage is created.
+		await expect(
+			kernel.createRun(
+				"workflow/intent-test",
+				{ solution: {} },
+				1,
+				outcome.baseSnapshot
+					? { [outcome.baseSnapshot.baseRef]: outcome.baseSnapshot }
+					: {},
+				{
+					sourceRunId: outcome.run.id,
+					sourceStageRef: outcome.run.stageRef,
+					sourceDefinitionId: outcome.run.definitionId,
+					completionManifestId: manifest.id,
+					artifacts: structuredClone(manifest.artifacts),
+					base: structuredClone(manifest.base),
+					handoff: structuredClone(manifest.handoff),
+				},
+			),
+		).rejects.toThrow("does not match its published digest");
 
 		const solutionLedger = await kernel.store.loadBaseLedger("base/solution");
 		expect(solutionLedger).toHaveLength(2);

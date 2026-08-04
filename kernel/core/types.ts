@@ -182,6 +182,11 @@ export interface AgentWorkRequest {
 	gateFeedback?: Record<string, GateResult>;
 	/** Explicit user confirmations available as stable Artifact source references. */
 	confirmations: Record<string, ConfirmationRecord>;
+	/**
+	 * Immutable upstream publication binding input Artifacts to reference Bases.
+	 * Present for a Stage advanced by the Kernel from an earlier Stage.
+	 */
+	stageHandoff?: StageHandoff;
 	/** Correctable errors from the most recent submission to this Agent Step. */
 	submissionErrors?: string[];
 	submissionContract: AgentSubmissionContract;
@@ -349,6 +354,25 @@ export interface CompletionManifest {
 	publishedAt: string;
 }
 
+/**
+ * Immutable provenance supplied when Kernel advances a completed Stage to the
+ * next declared Stage. The downstream Stage receives its actual Artifacts via
+ * `RunRecord.input` and its declared Base dependencies via the pinned Run
+ * Definition. The manifest descriptors bind those two payloads together, so a
+ * downstream Stage can only consume the exact published Artifact/Base pair.
+ */
+export interface StageHandoff {
+	sourceRunId: string;
+	sourceStageRef: string;
+	sourceDefinitionId: string;
+	completionManifestId: string;
+	artifacts: CompletionManifest["artifacts"];
+	/** The exact published Base snapshot paired with the Artifact outputs. */
+	base: CompletionManifest["base"];
+	/** Redundant publication summary retained for an inexpensive consistency check. */
+	handoff: CompletionManifest["handoff"];
+}
+
 /** Immutable lifecycle record; RunRecord remains the current-state projection. */
 export interface RunEvent {
 	schemaVersion: "intent-loom.run-event/v1";
@@ -461,6 +485,8 @@ export interface RunRecord {
 	stageRef: string;
 	currentStep: string;
 	input: JsonObject;
+	/** Provenance of the immediately preceding declared Stage, if any. */
+	stageHandoff?: StageHandoff;
 	stepResults: StepExecutionResult[];
 	transitions: RunTransition[];
 	/** Unverified Stage outputs keyed by their declared output slot. */
