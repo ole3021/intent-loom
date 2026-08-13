@@ -1,8 +1,0 @@
-schemaVersion: intent-loom.gate/v2
-id: solution-tests
-description: 校验 Solution Test Artifact 集合是否满足最小结构条件。
-appliesTo:
-  stageRef: stage/solution
-  output: solution-tests
-rules:
-  - ruleRef: kernel.rule/schema-conformance

@@ -1,0 +1,21 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "urn:intent-loom:workflow:specification:contracts:v1",
+	"$defs": {
+		"Input": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["intent"],
+			"properties": {
+				"intent": { "type": "string", "minLength": 1 },
+				"context": { "type": "object" }
+			}
+		},
+		"Output": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["result"],
+			"properties": { "result": { "type": "object" } }
+		}
+	}
+}

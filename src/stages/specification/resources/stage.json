@@ -1,0 +1,261 @@
+{
+	"schemaVersion": "kernel.stage/v1",
+	"id": "specification",
+	"description": "Turn one Intent into reviewed, confirmed, and published Specification sources.",
+	"entry": "analyze",
+	"maxTransitions": 50,
+	"defaults": {
+		"agent.call": {
+			"backend": "host",
+			"capabilities": [],
+			"tools": []
+		}
+	},
+	"contracts": {
+		"stage-input": {
+			"schema": { "ref": "schema/stage/specification#/$defs/StageInput" }
+		},
+		"stage-output": {
+			"schema": { "ref": "schema/stage/specification#/$defs/StageOutput" }
+		},
+		"analyze-input": {
+			"schema": { "ref": "schema/stage/specification#/$defs/AnalyzeInput" }
+		},
+		"candidate-result": {
+			"schema": { "ref": "schema/stage/specification#/$defs/CandidateResult" }
+		},
+		"review-input": {
+			"schema": { "ref": "schema/stage/specification#/$defs/ReviewInput" }
+		},
+		"reviewed-candidate": {
+			"schema": { "ref": "schema/stage/specification#/$defs/ReviewedCandidate" }
+		},
+		"revision-findings": {
+			"schema": { "ref": "schema/stage/specification#/$defs/RevisionFindings" }
+		},
+		"clarification-request": {
+			"schema": {
+				"ref": "schema/stage/specification#/$defs/ClarificationRequest"
+			}
+		},
+		"clarification-response": {
+			"schema": {
+				"ref": "schema/stage/specification#/$defs/ClarificationResponse"
+			}
+		},
+		"clarification-record-input": {
+			"schema": {
+				"ref": "schema/stage/specification#/$defs/ClarificationRecordInput"
+			}
+		},
+		"clarification-recorded": {
+			"schema": {
+				"ref": "schema/stage/specification#/$defs/ClarificationRecorded"
+			}
+		},
+		"confirmation-decision": {
+			"schema": {
+				"ref": "schema/stage/specification#/$defs/ConfirmationDecision"
+			}
+		},
+		"confirmation-input": {
+			"schema": { "ref": "schema/stage/specification#/$defs/ConfirmationInput" }
+		},
+		"confirmed-candidate": {
+			"schema": {
+				"ref": "schema/stage/specification#/$defs/ConfirmedCandidate"
+			}
+		},
+		"publication-input": {
+			"schema": { "ref": "schema/stage/specification#/$defs/PublicationInput" }
+		},
+		"publication-result": {
+			"schema": { "ref": "schema/stage/specification#/$defs/PublicationResult" }
+		}
+	},
+	"input": { "contract": "stage-input" },
+	"output": {
+		"contract": "stage-output",
+		"from": { "result": "$steps.publish.output.result" }
+	},
+	"steps": [
+		{
+			"id": "analyze",
+			"uses": "agent.call",
+			"with": {
+				"agent": "agent/specification-author",
+				"skills": [
+					"skill/intent-intake-guidance",
+					"skill/domain-lifecycle-discovery",
+					"skill/outcome-criteria-design",
+					"skill/specification-artifact-authoring"
+				]
+			},
+			"input": {
+				"contract": "analyze-input",
+				"from": {
+					"intent": "$stage.input.intent",
+					"context": { "from": "$stage.input.context", "optional": true },
+					"revision": { "from": "$transition.output", "optional": true },
+					"clarification": { "from": "$transition.input", "optional": true }
+				}
+			},
+			"states": {
+				"candidate_ready": { "output": { "contract": "candidate-result" } },
+				"clarification_needed": {
+					"output": { "contract": "clarification-request" },
+					"wait": { "input": { "contract": "clarification-response" } }
+				},
+				"context_stale": { "output": { "contract": "revision-findings" } }
+			},
+			"on": {
+				"candidate_ready": "review",
+				"clarification_needed": "record-clarification",
+				"context_stale": "analyze",
+				"failed": "$failed"
+			}
+		},
+		{
+			"id": "review",
+			"uses": "agent.call",
+			"with": {
+				"agent": "agent/specification-reviewer",
+				"skills": [
+					"skill/claim-provenance-alignment-review",
+					"skill/cross-domain-xd-analysis",
+					"skill/specification-review"
+				]
+			},
+			"input": {
+				"contract": "review-input",
+				"from": {
+					"intent": "$stage.input.intent",
+					"candidate": "$steps.analyze.output.candidate"
+				}
+			},
+			"states": {
+				"approved": {
+					"output": { "contract": "reviewed-candidate" },
+					"wait": { "input": { "contract": "confirmation-decision" } }
+				},
+				"revision_findings": { "output": { "contract": "revision-findings" } },
+				"clarification_questions": {
+					"output": { "contract": "clarification-request" },
+					"wait": { "input": { "contract": "clarification-response" } }
+				},
+				"context_stale": { "output": { "contract": "revision-findings" } }
+			},
+			"on": {
+				"approved": "evaluate-confirmation",
+				"revision_findings": "analyze",
+				"clarification_questions": "record-clarification",
+				"context_stale": "analyze",
+				"failed": "$failed"
+			}
+		},
+		{
+			"id": "record-clarification",
+			"uses": "agent.call",
+			"with": {
+				"agent": "agent/specification-clarification-recorder",
+				"skills": ["skill/intent-intake-guidance"]
+			},
+			"input": {
+				"contract": "clarification-record-input",
+				"from": {
+					"request": "$transition.output",
+					"response": "$transition.input"
+				}
+			},
+			"states": {
+				"answers_recorded": {
+					"output": { "contract": "clarification-recorded" }
+				},
+				"invalid_answer_mapping": {
+					"output": { "contract": "revision-findings" }
+				}
+			},
+			"on": {
+				"answers_recorded": "analyze",
+				"invalid_answer_mapping": "record-clarification",
+				"failed": "$failed"
+			}
+		},
+		{
+			"id": "evaluate-confirmation",
+			"uses": "specification.confirm",
+			"with": {},
+			"input": {
+				"contract": "confirmation-input",
+				"from": {
+					"candidate": "$transition.output.candidate",
+					"decision": "$transition.input"
+				}
+			},
+			"states": {
+				"confirmed": { "output": { "contract": "confirmed-candidate" } },
+				"revision_required": { "output": { "contract": "revision-findings" } }
+			},
+			"on": {
+				"confirmed": "prepare-publication",
+				"revision_required": "analyze",
+				"failed": "$failed"
+			}
+		},
+		{
+			"id": "prepare-publication",
+			"uses": "agent.call",
+			"with": {
+				"agent": "agent/specification-publisher",
+				"skills": [
+					"skill/claim-provenance-alignment-review",
+					"skill/cross-domain-xd-analysis",
+					"skill/specification-publication"
+				]
+			},
+			"input": {
+				"contract": "publication-input",
+				"from": { "candidate": "$steps.evaluate-confirmation.output.candidate" }
+			},
+			"states": {
+				"publication_candidate_validated": {
+					"output": { "contract": "confirmed-candidate" }
+				},
+				"semantic_rework_required": {
+					"output": { "contract": "revision-findings" }
+				}
+			},
+			"on": {
+				"publication_candidate_validated": "publish",
+				"semantic_rework_required": "analyze",
+				"failed": "$failed"
+			}
+		},
+		{
+			"id": "publish",
+			"uses": "specification.publish",
+			"with": {
+				"resources": [
+					"template/specification-artifact",
+					"template/specification-domain",
+					"template/specification-trace"
+				]
+			},
+			"input": {
+				"contract": "publication-input",
+				"from": { "candidate": "$steps.prepare-publication.output.candidate" }
+			},
+			"states": {
+				"complete": { "output": { "contract": "publication-result" } },
+				"semantic_rework_required": {
+					"output": { "contract": "revision-findings" }
+				}
+			},
+			"on": {
+				"complete": "$complete",
+				"semantic_rework_required": "analyze",
+				"failed": "$failed"
+			}
+		}
+	]
+}

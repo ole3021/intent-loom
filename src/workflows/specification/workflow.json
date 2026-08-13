@@ -1,0 +1,28 @@
+{
+	"schemaVersion": "kernel.workflow/v1",
+	"id": "specification",
+	"description": "Run the governed Specification Stage for one Intent.",
+	"contracts": {
+		"workflow-input": {
+			"schema": { "ref": "schema/workflow/specification#/$defs/Input" }
+		},
+		"workflow-output": {
+			"schema": { "ref": "schema/workflow/specification#/$defs/Output" }
+		}
+	},
+	"input": { "contract": "workflow-input" },
+	"stages": [
+		{
+			"id": "specification",
+			"ref": "stage/specification",
+			"input": {
+				"intent": "$workflow.input.intent",
+				"context": { "from": "$workflow.input.context", "optional": true }
+			}
+		}
+	],
+	"output": {
+		"contract": "workflow-output",
+		"from": { "result": "$stages.specification.output.result" }
+	}
+}

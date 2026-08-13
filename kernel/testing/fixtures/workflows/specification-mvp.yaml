@@ -1,6 +1,0 @@
-# Minimal single-Stage Workflow used to exercise Specification through the Kernel.
-schemaVersion: intent-loom.workflow/v1
-id: specification-mvp
-description: 仅运行 Specification Stage 的 Kernel MVP 闭环。
-stages:
-  - stage/specification

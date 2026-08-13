@@ -1,8 +1,0 @@
-schemaVersion: intent-loom.gate/v2
-id: specification
-description: 校验增量 Specification Artifact 的结构；跨 Base 的身份、引用和状态语义由确定性物化器复核。
-appliesTo:
-  stageRef: stage/specification
-  output: specification
-rules:
-  - ruleRef: kernel.rule/schema-conformance
