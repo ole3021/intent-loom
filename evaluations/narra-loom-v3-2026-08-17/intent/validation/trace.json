@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "trace": {
+    "id": "TRC-VALIDATION-001",
+    "generated_at": "2026-08-16T16:26:27.819Z",
+    "derived_from": {
+      "validation_artifacts": [
+        "ART-20260816-001"
+      ],
+      "validation_feedback": []
+    }
+  },
+  "implementation_to_validation": [
+    {
+      "implementation_artifact_ref": "ART-20260816-001",
+      "implementation_trace_slice_ref": "intent/implementation/trace.json#ART-20260816-001",
+      "code_result_ref": "evaluation:generated-app@sha256:1150fc9d3c90a89cfde028349978f5ca08a69b848c13fd8e0a29397d74be6b6d",
+      "validation_artifact_ref": "ART-20260816-001"
+    }
+  ],
+  "basis_to_result": [
+    {
+      "validation_result_ref": "ART-20260816-001#VAL-ORACLE-001",
+      "basis_refs": [
+        "oracle:narra-loom#CAP-002",
+        "oracle:narra-loom#CAP-004"
+      ],
+      "implementation_work_refs": [
+        "UNIT-PROTOCOL-001"
+      ],
+      "evidence_refs": [
+        "evidence/independent-acceptance.test.ts#invalid-and-bounds",
+        "command:bun-test-independent@8-pass-26-assertions"
+      ]
+    },
+    {
+      "validation_result_ref": "ART-20260816-001#VAL-ORACLE-002",
+      "basis_refs": [
+        "oracle:narra-loom#CAP-006",
+        "oracle:narra-loom#CAP-007"
+      ],
+      "implementation_work_refs": [
+        "UNIT-PROTOCOL-001"
+      ],
+      "evidence_refs": [
+        "evidence/independent-acceptance.test.ts#geocoding-and-renderers"
+      ]
+    },
+    {
+      "validation_result_ref": "ART-20260816-001#VAL-ORACLE-003",
+      "basis_refs": [
+        "oracle:narra-loom#CAP-008",
+        "oracle:narra-loom#CAP-011"
+      ],
+      "implementation_work_refs": [
+        "UNIT-LOCALIZATION-001"
+      ],
+      "evidence_refs": [
+        "evidence/independent-acceptance.test.ts#localization-failure"
+      ]
+    },
+    {
+      "validation_result_ref": "ART-20260816-001#VAL-ORACLE-004",
+      "basis_refs": [
+        "oracle:narra-loom#CAP-010",
+        "oracle:narra-loom#CAP-012",
+        "app-domain:voyage-canvas:publication#CST-PUBLICATION-SECURITY-001@1"
+      ],
+      "implementation_work_refs": [
+        "UNIT-PUBLICATION-001"
+      ],
+      "evidence_refs": [
+        "evidence/independent-acceptance.test.ts#publication-replay-delete"
+      ]
+    },
+    {
+      "validation_result_ref": "ART-20260816-001#VAL-ORACLE-005",
+      "basis_refs": [
+        "oracle:narra-loom#CAP-013"
+      ],
+      "implementation_work_refs": [
+        "UNIT-MACHINE-001"
+      ],
+      "evidence_refs": [
+        "evidence/independent-acceptance.test.ts#machine-boundary"
+      ]
+    }
+  ],
+  "feedback_links": [],
+  "handoff_slices": [
+    {
+      "validation_artifact_ref": "ART-20260816-001",
+      "trace_refs": [
+        "ART-20260816-001#VAL-ORACLE-001",
+        "ART-20260816-001#VAL-ORACLE-002",
+        "ART-20260816-001#VAL-ORACLE-003",
+        "ART-20260816-001#VAL-ORACLE-004",
+        "ART-20260816-001#VAL-ORACLE-005"
+      ]
+    }
+  ]
+}

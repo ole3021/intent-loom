@@ -1,0 +1,11 @@
+{
+  "implementationHandoff": {
+    "implementation_artifact_ref": "ART-20260816-001",
+    "trace_slice_ref": "intent/implementation/trace.json#ART-20260816-001",
+    "code_result_ref": "evaluation:generated-app@sha256:1150fc9d3c90a89cfde028349978f5ca08a69b848c13fd8e0a29397d74be6b6d"
+  },
+  "environment": {
+    "reference": "evaluation:narra-loom-v3/local-bun-1.3.14@2026-08-17",
+    "facts_digest": "sha256:1150fc9d3c90a89cfde028349978f5ca08a69b848c13fd8e0a29397d74be6b6d"
+  }
+}

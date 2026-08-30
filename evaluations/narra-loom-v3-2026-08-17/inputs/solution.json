@@ -1,0 +1,22 @@
+{
+  "specificationHandoff": {
+    "artifact_ref": "ART-20260816-001",
+    "source_revisions": [
+      {"source_ref":"travel-content#OBJ-TRAVEL-WORK-001","revision":1},
+      {"source_ref":"travel-content#REQ-TRAVEL-CONVERT-001","revision":1},
+      {"source_ref":"travel-content#REQ-TRAVEL-PREVIEW-001","revision":1},
+      {"source_ref":"travel-content#AC-TRAVEL-RESILIENT-001","revision":1},
+      {"source_ref":"travel-content#XD-TRAVEL-RESILIENT-001","revision":1},
+      {"source_ref":"publication#OBJ-PUBLICATION-001","revision":1},
+      {"source_ref":"publication#REQ-PUBLISH-IMMUTABLE-001","revision":1},
+      {"source_ref":"publication#REQ-PUBLISH-DELETE-001","revision":1},
+      {"source_ref":"publication#REQ-MACHINE-PUBLISH-001","revision":1},
+      {"source_ref":"publication#AC-PUBLISH-RESILIENT-001","revision":1},
+      {"source_ref":"publication#XD-PUBLISH-RESILIENT-001","revision":1},
+      {"source_ref":"localization#OBJ-LOCALIZATION-001","revision":1},
+      {"source_ref":"localization#REQ-LOCALIZE-FALLBACK-001","revision":1},
+      {"source_ref":"localization#AC-LOCALIZE-RESILIENT-001","revision":1},
+      {"source_ref":"localization#XD-LOCALIZE-RESILIENT-001","revision":1}
+    ]
+  }
+}

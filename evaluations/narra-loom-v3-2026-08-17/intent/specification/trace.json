@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "domains": [
+    {
+      "id": "localization",
+      "spec_path": "intent/specification/domains/localization.md",
+      "sources": [
+        {
+          "id": "localization#AC-LOCALIZE-RESILIENT-001",
+          "source_type": "acceptance_criterion",
+          "revision": 1,
+          "status": "active",
+          "artifact_ids": [
+            "ART-20260816-001"
+          ]
+        },
+        {
+          "id": "localization#OBJ-LOCALIZATION-001",
+          "source_type": "business_object",
+          "revision": 1,
+          "status": "active",
+          "artifact_ids": [
+            "ART-20260816-001"
+          ]
+        },
+        {
+          "id": "localization#REQ-LOCALIZE-FALLBACK-001",
+          "source_type": "requirement",
+          "revision": 1,
+          "status": "active",
+          "artifact_ids": [
+            "ART-20260816-001"
+          ]
+        },
+        {
+          "id": "localization#XD-LOCALIZE-RESILIENT-001",
+          "source_type": "cross_domain_relation",
+          "revision": 1,
+          "status": "active",
+          "artifact_ids": [
+            "ART-20260816-001"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "publication",
+      "spec_path": "intent/specification/domains/publication.md",
+      "sources": [
+        {
+          "id": "publication#AC-PUBLISH-RESILIENT-001",
+          "source_type": "acceptance_criterion",
+          "revision": 1,
+          "status": "active",
+          "artifact_ids": [
+            "ART-20260816-001"
+          ]
+        },
+        {
+          "id": "publication#OBJ-PUBLICATION-001",
+          "source_type": "business_object",
+          "revision": 1,
+          "status": "active",
+          "artifact_ids": [
+            "ART-20260816-001"
+          ]
+        },
+        {
+          "id": "publication#REQ-MACHINE-PUBLISH-001",
+          "source_type": "requirement",
+          "revision": 1,
+          "status": "active",
+          "artifact_ids": [
+            "ART-20260816-001"
+          ]
+        },
+        {
+          "id": "publication#REQ-PUBLISH-DELETE-001",
+          "source_type": "requirement",
+          "revision": 1,
+          "status": "active",
+          "artifact_ids": [
+            "ART-20260816-001"
+          ]
+        },
+        {
+          "id": "publication#REQ-PUBLISH-IMMUTABLE-001",
+          "source_type": "requirement",
+          "revision": 1,
+          "status": "active",
+          "artifact_ids": [
+            "ART-20260816-001"
+          ]
+        },
+        {
+          "id": "publication#XD-PUBLISH-RESILIENT-001",
+          "source_type": "cross_domain_relation",
+          "revision": 1,
+          "status": "active",
+          "artifact_ids": [
+            "ART-20260816-001"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "travel-content",
+      "spec_path": "intent/specification/domains/travel-content.md",
+      "sources": [
+        {
+          "id": "travel-content#AC-TRAVEL-RESILIENT-001",
+          "source_type": "acceptance_criterion",
+          "revision": 1,
+          "status": "active",
+          "artifact_ids": [
+            "ART-20260816-001"
+          ]
+        },
+        {
+          "id": "travel-content#OBJ-TRAVEL-WORK-001",
+          "source_type": "business_object",
+          "revision": 1,
+          "status": "active",
+          "artifact_ids": [
+            "ART-20260816-001"
+          ]
+        },
+        {
+          "id": "travel-content#REQ-TRAVEL-CONVERT-001",
+          "source_type": "requirement",
+          "revision": 1,
+          "status": "active",
+          "artifact_ids": [
+            "ART-20260816-001"
+          ]
+        },
+        {
+          "id": "travel-content#REQ-TRAVEL-PREVIEW-001",
+          "source_type": "requirement",
+          "revision": 1,
+          "status": "active",
+          "artifact_ids": [
+            "ART-20260816-001"
+          ]
+        },
+        {
+          "id": "travel-content#XD-TRAVEL-RESILIENT-001",
+          "source_type": "cross_domain_relation",
+          "revision": 1,
+          "status": "active",
+          "artifact_ids": [
+            "ART-20260816-001"
+          ]
+        }
+      ]
+    }
+  ],
+  "cross_domain_xd_groups": [
+    {
+      "member_xd_ids": [
+        "localization#XD-LOCALIZE-RESILIENT-001",
+        "publication#XD-PUBLISH-RESILIENT-001",
+        "travel-content#XD-TRAVEL-RESILIENT-001"
+      ],
+      "participating_domain_ids": [
+        "localization",
+        "publication",
+        "travel-content"
+      ],
+      "relation_type": "dependency",
+      "business_objectives_by_xd_id": {
+        "localization#XD-LOCALIZE-RESILIENT-001": "外部增强失败时仍可预览和发布原文旅行作品。",
+        "publication#XD-PUBLISH-RESILIENT-001": "外部增强失败时仍可预览和发布原文旅行作品。",
+        "travel-content#XD-TRAVEL-RESILIENT-001": "外部增强失败时仍可预览和发布原文旅行作品。"
+      },
+      "status": "active"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "ART-20260816-001",
+      "path": "intent/specification/artifacts/ART-20260816-001.yaml"
+    }
+  ]
+}

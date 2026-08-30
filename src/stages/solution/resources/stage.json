@@ -1,0 +1,392 @@
+{
+	"schemaVersion": "kernel.stage/v1",
+	"id": "solution",
+	"description": "Turn one fixed Specification Handoff into governed current Solution Specs and an Implementation handoff.",
+	"entry": "load-context",
+	"maxTransitions": 80,
+	"defaults": {
+		"agent.call": { "backend": "host", "capabilities": [], "tools": [] }
+	},
+	"contracts": {
+		"stage-input": {
+			"schema": { "ref": "schema/stage/solution#/$defs/StageInput" }
+		},
+		"stage-output": {
+			"schema": { "ref": "schema/stage/solution#/$defs/StageOutput" }
+		},
+		"empty-input": {
+			"schema": { "ref": "schema/stage/solution#/$defs/EmptyInput" }
+		},
+		"context-result": {
+			"schema": { "ref": "schema/stage/solution#/$defs/ContextResult" }
+		},
+		"structure-input": {
+			"schema": { "ref": "schema/stage/solution#/$defs/StructureInput" }
+		},
+		"structure-result": {
+			"schema": { "ref": "schema/stage/solution#/$defs/StructureResult" }
+		},
+		"alignment-decision": {
+			"schema": { "ref": "schema/stage/solution#/$defs/AlignmentDecision" }
+		},
+		"alignment-input": {
+			"schema": { "ref": "schema/stage/solution#/$defs/AlignmentInput" }
+		},
+		"aligned-structure": {
+			"schema": { "ref": "schema/stage/solution#/$defs/AlignedStructure" }
+		},
+		"design-input": {
+			"schema": { "ref": "schema/stage/solution#/$defs/DesignInput" }
+		},
+		"candidate-result": {
+			"schema": { "ref": "schema/stage/solution#/$defs/CandidateResult" }
+		},
+		"review-input": {
+			"schema": { "ref": "schema/stage/solution#/$defs/ReviewInput" }
+		},
+		"review-ready": {
+			"schema": { "ref": "schema/stage/solution#/$defs/ReviewReady" }
+		},
+		"findings": {
+			"schema": { "ref": "schema/stage/solution#/$defs/Findings" }
+		},
+		"clarification-request": {
+			"schema": { "ref": "schema/stage/solution#/$defs/ClarificationRequest" }
+		},
+		"clarification-response": {
+			"schema": { "ref": "schema/stage/solution#/$defs/ClarificationResponse" }
+		},
+		"clarification-record-input": {
+			"schema": {
+				"ref": "schema/stage/solution#/$defs/ClarificationRecordInput"
+			}
+		},
+		"clarification-recorded": {
+			"schema": { "ref": "schema/stage/solution#/$defs/ClarificationRecorded" }
+		},
+		"confirmation-decision": {
+			"schema": { "ref": "schema/stage/solution#/$defs/ConfirmationDecision" }
+		},
+		"confirmation-input": {
+			"schema": { "ref": "schema/stage/solution#/$defs/ConfirmationInput" }
+		},
+		"publication-input": {
+			"schema": { "ref": "schema/stage/solution#/$defs/PublicationInput" }
+		},
+		"publication-result": {
+			"schema": { "ref": "schema/stage/solution#/$defs/PublicationResult" }
+		},
+		"debt-input": {
+			"schema": { "ref": "schema/stage/solution#/$defs/DebtInput" }
+		}
+	},
+	"input": { "contract": "stage-input" },
+	"output": {
+		"contract": "stage-output",
+		"from": { "result": "$steps.publish.output.result" }
+	},
+	"steps": [
+		{
+			"id": "load-context",
+			"uses": "solution.load-context",
+			"retryable": true,
+			"with": {},
+			"input": { "contract": "empty-input", "from": {} },
+			"states": {
+				"complete": { "output": { "contract": "context-result" } }
+			},
+			"on": { "complete": "structure", "failed": "$failed" }
+		},
+		{
+			"id": "structure",
+			"uses": "agent.call",
+			"retryable": true,
+			"with": {
+				"agent": "agent/solution-structure-architect",
+				"skills": [
+					"skill/solution-handoff-intake",
+					"skill/app-domain-structure-design",
+					"skill/cross-app-contract-design"
+				]
+			},
+			"input": {
+				"contract": "structure-input",
+				"from": {
+					"specificationHandoff": "$stage.input.specificationHandoff",
+					"context": "$steps.load-context.output.context",
+					"feedback": { "from": "$transition.output", "optional": true }
+				}
+			},
+			"states": {
+				"structure_ready": {
+					"output": { "contract": "structure-result" },
+					"wait": { "input": { "contract": "alignment-decision" } }
+				},
+				"clarification_required": {
+					"output": { "contract": "clarification-request" },
+					"wait": { "input": { "contract": "clarification-response" } }
+				},
+				"context_stale": { "output": { "contract": "findings" } }
+			},
+			"on": {
+				"structure_ready": "evaluate-alignment",
+				"clarification_required": "record-structure-clarification",
+				"context_stale": "structure",
+				"failed": "$failed"
+			}
+		},
+		{
+			"id": "record-structure-clarification",
+			"uses": "agent.call",
+			"retryable": false,
+			"with": {
+				"agent": "agent/solution-clarification-recorder",
+				"skills": ["skill/solution-handoff-intake"]
+			},
+			"input": {
+				"contract": "clarification-record-input",
+				"from": {
+					"request": "$transition.output",
+					"response": "$transition.input"
+				}
+			},
+			"states": {
+				"answers_recorded": {
+					"output": { "contract": "clarification-recorded" }
+				},
+				"invalid_answer_mapping": {
+					"output": { "contract": "findings" }
+				}
+			},
+			"on": {
+				"answers_recorded": "structure",
+				"invalid_answer_mapping": "structure",
+				"failed": "$failed"
+			}
+		},
+		{
+			"id": "evaluate-alignment",
+			"uses": "solution.align",
+			"retryable": false,
+			"with": {},
+			"input": {
+				"contract": "alignment-input",
+				"from": {
+					"structure": "$transition.output.structure",
+					"decision": "$transition.input"
+				}
+			},
+			"states": {
+				"aligned": { "output": { "contract": "aligned-structure" } },
+				"revision_required": { "output": { "contract": "findings" } }
+			},
+			"on": {
+				"aligned": "design",
+				"revision_required": "structure",
+				"failed": "$failed"
+			}
+		},
+		{
+			"id": "design",
+			"uses": "agent.call",
+			"retryable": true,
+			"with": {
+				"agent": "agent/solution-detail-designer",
+				"skills": [
+					"skill/app-domain-detail-design",
+					"skill/cross-app-contract-design",
+					"skill/implementation-work-design"
+				]
+			},
+			"input": {
+				"contract": "design-input",
+				"from": {
+					"specificationHandoff": "$stage.input.specificationHandoff",
+					"structure": "$steps.evaluate-alignment.output.structure",
+					"context": "$steps.load-context.output.context",
+					"revision": { "from": "$transition.output", "optional": true },
+					"clarification": { "from": "$transition.input", "optional": true }
+				}
+			},
+			"states": {
+				"candidate_ready": { "output": { "contract": "candidate-result" } },
+				"clarification_required": {
+					"output": { "contract": "clarification-request" },
+					"wait": { "input": { "contract": "clarification-response" } }
+				},
+				"revision_requires_structure": { "output": { "contract": "findings" } }
+			},
+			"on": {
+				"candidate_ready": "review",
+				"clarification_required": "record-design-clarification",
+				"revision_requires_structure": "structure",
+				"failed": "$failed"
+			}
+		},
+		{
+			"id": "record-design-clarification",
+			"uses": "agent.call",
+			"retryable": false,
+			"with": {
+				"agent": "agent/solution-clarification-recorder",
+				"skills": ["skill/solution-handoff-intake"]
+			},
+			"input": {
+				"contract": "clarification-record-input",
+				"from": {
+					"request": "$transition.output",
+					"response": "$transition.input"
+				}
+			},
+			"states": {
+				"answers_recorded": {
+					"output": { "contract": "clarification-recorded" }
+				},
+				"invalid_answer_mapping": {
+					"output": { "contract": "findings" }
+				}
+			},
+			"on": {
+				"answers_recorded": "design",
+				"invalid_answer_mapping": "design",
+				"failed": "$failed"
+			}
+		},
+		{
+			"id": "review",
+			"uses": "agent.call",
+			"retryable": true,
+			"with": {
+				"agent": "agent/solution-reviewer",
+				"skills": [
+					"skill/solution-coverage-impact-review",
+					"skill/solution-design-review"
+				]
+			},
+			"input": {
+				"contract": "review-input",
+				"from": {
+					"candidate": "$steps.design.output.candidate",
+					"context": "$steps.load-context.output.context",
+					"debtResult": {
+						"from": "$steps.publish-debt.output.result",
+						"optional": true
+					}
+				}
+			},
+			"states": {
+				"ready_for_confirmation": {
+					"output": { "contract": "review-ready" },
+					"wait": { "input": { "contract": "confirmation-decision" } }
+				},
+				"revision_requires_structure": { "output": { "contract": "findings" } },
+				"revision_requires_design": { "output": { "contract": "findings" } },
+				"clarification_required": {
+					"output": { "contract": "clarification-request" },
+					"wait": { "input": { "contract": "clarification-response" } }
+				},
+				"design_debt_identified": { "output": { "contract": "debt-input" } },
+				"context_stale": { "output": { "contract": "findings" } }
+			},
+			"on": {
+				"ready_for_confirmation": "evaluate-confirmation",
+				"revision_requires_structure": "structure",
+				"revision_requires_design": "design",
+				"clarification_required": "record-design-clarification",
+				"design_debt_identified": "publish-debt",
+				"context_stale": "structure",
+				"failed": "$failed"
+			}
+		},
+		{
+			"id": "publish-debt",
+			"uses": "solution.publish-debt",
+			"retryable": false,
+			"with": { "resources": ["template/design-debt-register"] },
+			"input": {
+				"contract": "debt-input",
+				"from": { "debt": "$transition.output.debt" }
+			},
+			"states": {
+				"complete": { "output": { "contract": "publication-result" } }
+			},
+			"on": { "complete": "review", "failed": "$failed" }
+		},
+		{
+			"id": "evaluate-confirmation",
+			"uses": "solution.confirm",
+			"retryable": false,
+			"with": {},
+			"input": {
+				"contract": "confirmation-input",
+				"from": {
+					"candidate": "$transition.output.candidate",
+					"decision": "$transition.input"
+				}
+			},
+			"states": {
+				"confirmed": { "output": { "contract": "candidate-result" } },
+				"revision_required": { "output": { "contract": "findings" } }
+			},
+			"on": {
+				"confirmed": "prepare-publication",
+				"revision_required": "structure",
+				"failed": "$failed"
+			}
+		},
+		{
+			"id": "prepare-publication",
+			"uses": "agent.call",
+			"retryable": true,
+			"with": {
+				"agent": "agent/solution-publisher",
+				"skills": [
+					"skill/solution-publication",
+					"skill/solution-coverage-impact-review"
+				]
+			},
+			"input": {
+				"contract": "publication-input",
+				"from": { "candidate": "$steps.evaluate-confirmation.output.candidate" }
+			},
+			"states": {
+				"publication_candidate_validated": {
+					"output": { "contract": "candidate-result" }
+				},
+				"semantic_rework_required": { "output": { "contract": "findings" } }
+			},
+			"on": {
+				"publication_candidate_validated": "publish",
+				"semantic_rework_required": "structure",
+				"failed": "$failed"
+			}
+		},
+		{
+			"id": "publish",
+			"uses": "solution.publish",
+			"retryable": false,
+			"with": {
+				"resources": [
+					"template/solution-artifact",
+					"template/solution-landscape",
+					"template/app-solution-spec",
+					"template/app-domain-solution-spec",
+					"template/solution-trace"
+				]
+			},
+			"input": {
+				"contract": "publication-input",
+				"from": { "candidate": "$steps.prepare-publication.output.candidate" }
+			},
+			"states": {
+				"complete": { "output": { "contract": "publication-result" } },
+				"semantic_rework_required": { "output": { "contract": "findings" } }
+			},
+			"on": {
+				"complete": "$complete",
+				"semantic_rework_required": "structure",
+				"failed": "$failed"
+			}
+		}
+	]
+}

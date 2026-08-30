@@ -1,0 +1,94 @@
+# Solution Artifact
+# 这是 Publish 成功后生成的不可变交接记录，不是未发布草稿或执行状态。
+# 命名与缩写以根目录 NAMING.md 为准；Artifact-local ID 使用 KIND-LABEL?-SEQUENCE，
+# 只在所属 Artifact 内唯一。
+
+schema_version: 1
+
+artifact:
+  id: "ART-{{date}}-{{sequence}}"
+  kind: solution_artifact
+  status: published
+  published_at: "{{ISO-8601}}"
+
+# 本次设计消费的精确上游 Specification Handoff 范围。
+specification_handoff_baseline:
+  artifact_ref: "{{specification_artifact_ref}}"
+  source_revisions:
+    - source_ref: "{{specification_source_ref}}"
+      revision: "{{revision}}"
+
+# 用户 Confirm 的完整候选身份。它只证明发布所依据的已确认候选，
+# 不保存 Review、澄清或其他中间工作状态。
+confirmation:
+  recorded_at: "{{ISO-8601}}"
+  content_digest: "{{confirmed_solution_candidate_digest}}"
+
+# 范围只列出本次受影响的 Solution Specs。未受影响 Specs 不得出现在这里，
+# 也不得纳入 Solution Handoff。
+scope:
+  intent_summary: "{{本次 Intent 的最小设计变更目标}}"
+  in_scope: ["{{本次需要实现的能力或变更}}"]
+  out_of_scope: ["{{明确不属于本次实施的内容}}"]
+  affected_solution_specs:
+    - spec_ref: "{{solution_spec_ref}}"
+      spec_type: "solution_landscape | app_solution_spec | app_domain_solution_spec"
+      base_revision: "{{revision_before_publish}}"
+      resulting_revision: "{{revision_after_publish}}"
+
+# 按受影响 Spec 分组；每个 Source 在同一 Artifact 中最多变更一次。
+# 每次 revise / retire 都保存完整、自包含的 previous 和 resulting 快照。
+spec_mutations:
+  - spec_ref: "{{solution_spec_ref}}"
+    source_changes:
+      - operation: revise # create | revise | retire
+        source_type: component # app | app_domain_solution_spec | requirement_coverage | domain_realization | component | contract | constraint | decision
+        source_id: "CMP-{{LABEL}}-001"
+        change_summary: "{{人类可读的变更摘要；不承载权威设计事实}}"
+
+        previous:
+          revision: 1
+          status: active
+          artifact_id: "ART-{{previous_date}}-{{previous_sequence}}"
+          retirement_reason: null
+          content:
+            responsibility: "{{变更前完整设计内容}}"
+            dependencies: ["{{变更前依赖}}"]
+            constraints: ["{{变更前约束}}"]
+
+        resulting:
+          revision: 2
+          status: active
+          artifact_id: "ART-{{date}}-{{sequence}}"
+          retirement_reason: null
+          content:
+            responsibility: "{{变更后完整设计内容}}"
+            dependencies: ["{{变更后依赖}}"]
+            constraints: ["{{变更后约束}}"]
+
+# 本次 Implementation 需要完成的工作；它们属于 Artifact，不属于长期 Solution Specs。
+implementation_work:
+  - id: "UNIT-{{LABEL}}-001"
+    objective: "{{可独立完成的实施目标}}"
+    affected_records:
+      - "{{solution_spec_ref}}#CMP-{{LABEL}}-001@{{revision}}"
+    dependencies: ["UNIT-{{OTHER_LABEL}}-001"]
+    completion_boundary: "{{完成后系统应具备的结果}}"
+    verification: ["{{验证方式或验收证据}}"]
+
+# Solution Handoff 不是独立文件。它由本 Artifact、scope.affected_solution_specs 的精确 resulting
+# revisions，以及本次范围的 Trace slice 组成。Trace slice 在 Publish 时与 Artifact、Specs 原子生成。
+handoff:
+  solution_artifact_ref: "ART-{{date}}-{{sequence}}"
+  affected_solution_spec_revisions:
+    - spec_ref: "{{solution_spec_ref}}"
+      revision: "{{revision_after_publish}}"
+  trace_slice_ref: "{{solution_trace_slice_ref}}"
+
+# Mutation 规则：
+# - create：previous 为 null；resulting.revision 为 1，status 为 active。
+# - revise：previous / resulting 均为完整自包含快照；source_id 相同；resulting.revision = previous.revision + 1。
+# - retire：previous / resulting 均为完整自包含快照；resulting 保留 previous.content，revision 加 1，
+#   status 为 retired，并填写 retirement_reason。
+# - 发布前 previous 必须逐字段精确匹配当前已发布的 Source revision；不得只保存 base revision 或 patch。
+# - Design Debt 独立持久化；除非本次 Intent 明确修复它，否则不得进入本 Artifact 或 Handoff。

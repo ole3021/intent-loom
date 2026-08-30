@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "implementation_handoff_baseline": {
+    "implementation_artifact_ref": "ART-20260816-001",
+    "trace_slice_ref": "intent/implementation/trace.json#ART-20260816-001",
+    "code_result_ref": "evaluation:generated-app@sha256:1150fc9d3c90a89cfde028349978f5ca08a69b848c13fd8e0a29397d74be6b6d"
+  },
+  "validation_basis": {
+    "acceptance_refs": [
+      "oracle:narra-loom#CAP-002",
+      "oracle:narra-loom#CAP-004",
+      "oracle:narra-loom#CAP-006",
+      "oracle:narra-loom#CAP-007",
+      "oracle:narra-loom#CAP-008",
+      "oracle:narra-loom#CAP-010",
+      "oracle:narra-loom#CAP-011",
+      "oracle:narra-loom#CAP-012",
+      "oracle:narra-loom#CAP-013",
+      "travel-content#REQ-TRAVEL-CONVERT-001@1",
+      "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+      "localization#REQ-LOCALIZE-FALLBACK-001@1"
+    ],
+    "solution_constraint_refs": [
+      "app-domain:voyage-canvas:publication#CST-PUBLICATION-SECURITY-001@1",
+      "app:voyage-canvas#DEC-HEXAGONAL-001@1"
+    ],
+    "conditions": [
+      {
+        "implementation_work_ref": "UNIT-PROTOCOL-001",
+        "expected_outcome": "拒绝非法核心结构，限制输入、修复和地理查询，并完整渲染活动。"
+      },
+      {
+        "implementation_work_ref": "UNIT-LOCALIZATION-001",
+        "expected_outcome": "翻译失败显式回退到未损坏的源文档。"
+      },
+      {
+        "implementation_work_ref": "UNIT-PUBLICATION-001",
+        "expected_outcome": "发布快照不可变，响应丢失重放稳定，冲突和错误删除凭证安全失败。"
+      },
+      {
+        "implementation_work_ref": "UNIT-MACHINE-001",
+        "expected_outcome": "机器入口精确发现两项操作，确认本身不构成发布成功。"
+      }
+    ]
+  },
+  "validation_environment": {
+    "reference": "evaluation:narra-loom-v3/local-bun-1.3.14@2026-08-17",
+    "facts_digest": "sha256:1150fc9d3c90a89cfde028349978f5ca08a69b848c13fd8e0a29397d74be6b6d"
+  },
+  "confirmation": {
+    "recorded_at": "2026-08-16T16:26:22.756Z",
+    "content_digest": "85341a83d7033cd6c7bb41d39ae351b26c402b097be85a1fbbcdffeaf9d402d2",
+    "confirmed_by": "simulated-business-owner"
+  },
+  "scope": {
+    "objective": "以先于生成规格冻结的独立业务基线验收 Voyage Canvas 的可执行核心语义。",
+    "in_scope": [
+      "结构验证、一次修复、有界地理增强、Renderer 回退",
+      "本地化失败回退、不可变幂等发布、安全删除",
+      "机器协议发现、确认门禁、完整发布回执"
+    ],
+    "out_of_scope": [
+      "真实 Cloudflare 部署和外部供应商可用性",
+      "Streamable HTTP MCP transport 互操作",
+      "参考 narra-loom 的全部扩展、缓存、REST 和 Turnstile 能力"
+    ]
+  },
+  "validation_results": [
+    {
+      "id": "VAL-ORACLE-001",
+      "status": "passed",
+      "basis_refs": [
+        "oracle:narra-loom#CAP-002",
+        "oracle:narra-loom#CAP-004"
+      ],
+      "implementation_work_refs": [
+        "UNIT-PROTOCOL-001"
+      ],
+      "method": "独立黑盒/边界自动化测试",
+      "observed_outcome": "未知核心字段与重复 ID 被拒绝；超限输入在转换前失败；无效结果最多修复一次。",
+      "evidence_refs": [
+        "evidence/independent-acceptance.test.ts#invalid-and-bounds",
+        "command:bun-test-independent@8-pass-26-assertions"
+      ],
+      "limitations": [
+        "未覆盖 YAML parser 特有攻击面，因为生成实现接收结构化对象而非 YAML。"
+      ]
+    },
+    {
+      "id": "VAL-ORACLE-002",
+      "status": "passed",
+      "basis_refs": [
+        "oracle:narra-loom#CAP-006",
+        "oracle:narra-loom#CAP-007"
+      ],
+      "implementation_work_refs": [
+        "UNIT-PROTOCOL-001"
+      ],
+      "method": "故障注入与输出守恒测试",
+      "observed_outcome": "地理查询被限制为 5 次，供应商失败不丢活动；map 仅标记已定位活动且未知 Renderer 确定性回退。",
+      "evidence_refs": [
+        "evidence/independent-acceptance.test.ts#geocoding-and-renderers"
+      ],
+      "limitations": [
+        "未验证动态 Renderer 加载超时。"
+      ]
+    },
+    {
+      "id": "VAL-ORACLE-003",
+      "status": "passed",
+      "basis_refs": [
+        "oracle:narra-loom#CAP-008",
+        "oracle:narra-loom#CAP-011"
+      ],
+      "implementation_work_refs": [
+        "UNIT-LOCALIZATION-001"
+      ],
+      "method": "翻译提供方故障注入",
+      "observed_outcome": "提供方异常产生 failed/fallback 事实并返回完整源文档。",
+      "evidence_refs": [
+        "evidence/independent-acceptance.test.ts#localization-failure"
+      ],
+      "limitations": [
+        "未验证服务端异步 processing 状态。"
+      ]
+    },
+    {
+      "id": "VAL-ORACLE-004",
+      "status": "passed",
+      "basis_refs": [
+        "oracle:narra-loom#CAP-010",
+        "oracle:narra-loom#CAP-012",
+        "app-domain:voyage-canvas:publication#CST-PUBLICATION-SECURITY-001@1"
+      ],
+      "implementation_work_refs": [
+        "UNIT-PUBLICATION-001"
+      ],
+      "method": "响应丢失重放、调用者突变、冲突和凭证负向测试",
+      "observed_outcome": "相同语义请求返回同一发布与同一删除凭证；存储快照不受调用者突变影响；冲突复用和错误凭证安全失败。",
+      "evidence_refs": [
+        "evidence/independent-acceptance.test.ts#publication-replay-delete"
+      ],
+      "limitations": [
+        "内存 Adapter 不证明多节点事务原子性。"
+      ]
+    },
+    {
+      "id": "VAL-ORACLE-005",
+      "status": "passed",
+      "basis_refs": [
+        "oracle:narra-loom#CAP-013"
+      ],
+      "implementation_work_refs": [
+        "UNIT-MACHINE-001"
+      ],
+      "method": "机器入口协议与确认门禁测试",
+      "observed_outcome": "只暴露协议发现与发布语义；未确认请求失败，确认后只有实际 Publication Receipt 表示成功。",
+      "evidence_refs": [
+        "evidence/independent-acceptance.test.ts#machine-boundary"
+      ],
+      "limitations": [
+        "Facade 未经 Streamable HTTP MCP 客户端互操作测试。"
+      ]
+    }
+  ],
+  "limitations": [
+    "本次通过只覆盖模拟 Intent 的可执行核心，不等同于与 narra-loom 全功能等价。",
+    "CAP-003、005、009、014、015 及 CAP-013 的 HTTP transport 部分未实现或未验收。"
+  ],
+  "excluded_scope": [
+    "YAML 安全解析和 Activity Details extension",
+    "日期默认化与 IndexedDB 本地缓存",
+    "REST/Streamable HTTP transport、Turnstile、限流、readiness",
+    "Cloudflare D1/Queues/Workers 生产 Adapter"
+  ],
+  "artifact": {
+    "id": "ART-20260816-001",
+    "kind": "validation_artifact",
+    "status": "published",
+    "published_at": "2026-08-16T16:26:27.819Z"
+  },
+  "handoff": {
+    "validation_artifact_ref": "ART-20260816-001",
+    "trace_slice_ref": "intent/validation/trace.json#ART-20260816-001"
+  }
+}

@@ -1,0 +1,272 @@
+{
+  "schema_version": 1,
+  "solution_handoff_baseline": {
+    "solution_artifact_ref": "ART-20260816-001",
+    "affected_solution_spec_revisions": [
+      {
+        "spec_ref": "app:voyage-canvas",
+        "revision": 1
+      },
+      {
+        "spec_ref": "app-domain:voyage-canvas:travel-content",
+        "revision": 1
+      },
+      {
+        "spec_ref": "app-domain:voyage-canvas:publication",
+        "revision": 1
+      },
+      {
+        "spec_ref": "app-domain:voyage-canvas:localization",
+        "revision": 1
+      }
+    ],
+    "trace_slice_ref": "intent/solution/trace.json#ART-20260816-001"
+  },
+  "code_baseline": {
+    "reference": "evaluation:generated-app/empty-project@v1",
+    "captured_at": "2026-08-17T00:20:00+08:00"
+  },
+  "validation_basis": {
+    "acceptance_refs": [
+      "travel-content#REQ-TRAVEL-CONVERT-001@1",
+      "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+      "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+      "publication#REQ-PUBLISH-DELETE-001@1",
+      "publication#REQ-MACHINE-PUBLISH-001@1",
+      "localization#REQ-LOCALIZE-FALLBACK-001@1"
+    ],
+    "solution_constraint_refs": [
+      "app-domain:voyage-canvas:publication#CST-PUBLICATION-SECURITY-001@1",
+      "app:voyage-canvas#DEC-HEXAGONAL-001@1"
+    ],
+    "conditions": [
+      {
+        "implementation_work_ref": "UNIT-PROTOCOL-001",
+        "expected_outcome": "有界文本生成有效旅行文档，非法文档被拒绝，list/map 均保留全部活动。"
+      },
+      {
+        "implementation_work_ref": "UNIT-LOCALIZATION-001",
+        "expected_outcome": "完整译文保持结构；失败返回原文和明确状态。"
+      },
+      {
+        "implementation_work_ref": "UNIT-PUBLICATION-001",
+        "expected_outcome": "发布不可变且幂等，冲突被拒绝，正确凭证可删除。"
+      },
+      {
+        "implementation_work_ref": "UNIT-MACHINE-001",
+        "expected_outcome": "机器端可发现协议，未确认不能发布，完整回执才表示成功。"
+      },
+      {
+        "implementation_work_ref": "UNIT-QUALITY-001",
+        "expected_outcome": "strict typecheck 与完整测试在无网络环境通过。"
+      }
+    ]
+  },
+  "confirmation": {
+    "recorded_at": "2026-08-16T16:23:39.657Z",
+    "content_digest": "73861f7b8bbc1c7f9a5d76834f711df70a9acdb5d8f78b85c0e6db2aab15ada8",
+    "confirmed_by": "simulated-engineering-owner"
+  },
+  "scope": {
+    "objective": "在空 TypeScript 基线中实现已确认 Voyage Canvas 设计。",
+    "in_scope": [
+      "generated-app 下的 Domain、Application、Adapters、tests 与文档"
+    ],
+    "out_of_scope": [
+      "真实云资源和外部供应商调用",
+      "参考 narra-loom 源码复用"
+    ]
+  },
+  "implementation_work": [
+    {
+      "id": "UNIT-PROTOCOL-001",
+      "status": "completed",
+      "objective": "实现旅行协议、转换和 Renderer。",
+      "solution_refs": [
+        "app-domain:voyage-canvas:travel-content@1"
+      ],
+      "changed_locations": [
+        {
+          "path": "generated-app/src/domain/travel.ts",
+          "change_summary": "新增旅行文档模型、严格语义验证、冻结副本与稳定问题。"
+        },
+        {
+          "path": "generated-app/src/application/convert.ts",
+          "change_summary": "新增有界文本转换、一次修复与非阻断地理增强。"
+        },
+        {
+          "path": "generated-app/src/application/render.ts",
+          "change_summary": "新增 list/map Renderer 及确定性回退。"
+        }
+      ],
+      "dependencies": [],
+      "completion_boundary": "协议、转换、双 Renderer 可独立工作。",
+      "verification_refs": [
+        "VER-PROTOCOL-001"
+      ]
+    },
+    {
+      "id": "UNIT-LOCALIZATION-001",
+      "status": "completed",
+      "objective": "实现结构保持本地化和回退。",
+      "solution_refs": [
+        "app-domain:voyage-canvas:localization@1"
+      ],
+      "changed_locations": [
+        {
+          "path": "generated-app/src/application/localize.ts",
+          "change_summary": "新增受控文本单元翻译、结构重建验证和失败回退事实。"
+        }
+      ],
+      "dependencies": [
+        "UNIT-PROTOCOL-001"
+      ],
+      "completion_boundary": "本地化成功或明确回退。",
+      "verification_refs": [
+        "VER-LOCALIZATION-001"
+      ]
+    },
+    {
+      "id": "UNIT-PUBLICATION-001",
+      "status": "completed",
+      "objective": "实现幂等不可变发布与删除。",
+      "solution_refs": [
+        "app-domain:voyage-canvas:publication@1"
+      ],
+      "changed_locations": [
+        {
+          "path": "generated-app/src/application/publication.ts",
+          "change_summary": "新增语义摘要幂等发布、响应丢失重放、不可变存储、确定性删除凭证重发和常量时间摘要比较。"
+        }
+      ],
+      "dependencies": [
+        "UNIT-PROTOCOL-001",
+        "UNIT-LOCALIZATION-001"
+      ],
+      "completion_boundary": "发布、重放、读取、删除语义成立。",
+      "verification_refs": [
+        "VER-PUBLICATION-001"
+      ]
+    },
+    {
+      "id": "UNIT-MACHINE-001",
+      "status": "completed",
+      "objective": "实现机器 Facade。",
+      "solution_refs": [
+        "app:voyage-canvas#CTR-MACHINE-API-001@1"
+      ],
+      "changed_locations": [
+        {
+          "path": "generated-app/src/adapters/machine.ts",
+          "change_summary": "新增协议发现与确认后发布 Facade。"
+        }
+      ],
+      "dependencies": [
+        "UNIT-PUBLICATION-001"
+      ],
+      "completion_boundary": "协议发现和确认发布操作可调用。",
+      "verification_refs": [
+        "VER-MACHINE-001"
+      ]
+    },
+    {
+      "id": "UNIT-QUALITY-001",
+      "status": "completed",
+      "objective": "完成本地装配和端到端测试。",
+      "solution_refs": [
+        "app:voyage-canvas@1"
+      ],
+      "changed_locations": [
+        {
+          "path": "generated-app/src/index.ts",
+          "change_summary": "新增公共组合入口。"
+        },
+        {
+          "path": "generated-app/tests/voyage-canvas.test.ts",
+          "change_summary": "新增协议、转换、Renderer、本地化、发布、删除和机器边界测试。"
+        },
+        {
+          "path": "generated-app/tsconfig.json",
+          "change_summary": "启用 strict TypeScript 工程门禁。"
+        }
+      ],
+      "dependencies": [
+        "UNIT-PROTOCOL-001",
+        "UNIT-LOCALIZATION-001",
+        "UNIT-PUBLICATION-001",
+        "UNIT-MACHINE-001"
+      ],
+      "completion_boundary": "所有独立验收可复现。",
+      "verification_refs": [
+        "VER-QUALITY-001"
+      ]
+    }
+  ],
+  "verification": [
+    {
+      "id": "VER-PROTOCOL-001",
+      "type": "automated-test",
+      "scope": "协议、转换、地理增强与 Renderer",
+      "result": "passed",
+      "evidence_ref": "command:bun-test#travel-content",
+      "limitations": []
+    },
+    {
+      "id": "VER-LOCALIZATION-001",
+      "type": "automated-test",
+      "scope": "结构保持本地化与回退",
+      "result": "passed",
+      "evidence_ref": "command:bun-test#localization",
+      "limitations": []
+    },
+    {
+      "id": "VER-PUBLICATION-001",
+      "type": "automated-test",
+      "scope": "幂等发布、冲突、读取和凭证删除",
+      "result": "passed",
+      "evidence_ref": "command:bun-test#publication",
+      "limitations": []
+    },
+    {
+      "id": "VER-MACHINE-001",
+      "type": "automated-test",
+      "scope": "协议发现、确认门禁和真实发布回执",
+      "result": "passed",
+      "evidence_ref": "command:bun-test#machine-boundary",
+      "limitations": []
+    },
+    {
+      "id": "VER-QUALITY-001",
+      "type": "typecheck-and-test",
+      "scope": "generated-app 全部源代码",
+      "result": "passed",
+      "evidence_ref": "command:bun-run-typecheck-and-test@2026-08-17",
+      "limitations": []
+    }
+  ],
+  "limitations": [
+    "机器边界是可传输无关的 Facade，未实现具体 Streamable HTTP MCP transport。",
+    "内存存储只用于本地语义验证，生产需要事务型边缘 Adapter。",
+    "翻译、AI 和地理编码均只定义 Port 和本地替代。"
+  ],
+  "excluded_work": [
+    "Cloudflare 配置",
+    "真实模型、翻译、地图服务"
+  ],
+  "feedback_refs": [],
+  "artifact": {
+    "id": "ART-20260816-001",
+    "kind": "implementation_artifact",
+    "status": "published",
+    "published_at": "2026-08-16T16:24:04.992Z"
+  },
+  "code_result": {
+    "reference": "evaluation:generated-app@sha256:1150fc9d3c90a89cfde028349978f5ca08a69b848c13fd8e0a29397d74be6b6d",
+    "derived_from_baseline_ref": "evaluation:generated-app/empty-project@v1",
+    "captured_at": "2026-08-17T00:25:00+08:00"
+  },
+  "handoff": {
+    "implementation_artifact_ref": "ART-20260816-001",
+    "trace_slice_ref": "intent/implementation/trace.json#ART-20260816-001"
+  }
+}

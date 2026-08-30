@@ -1,0 +1,66 @@
+{
+  "state": "candidate_ready",
+  "output": {
+    "candidate": {
+      "schema_version": 1,
+      "intent": {
+        "raw_input": "我想把 Markdown 或纯文本旅行计划变成结构化、可验证、可预览的旅行作品。用户应能在列表或地图视图中检查行程，再匿名发布为不可变且不公开索引的分享页，并可凭安全删除凭证删除。中英文内容应可按需生成；翻译、地理编码或地图服务失败时，不得阻止原文预览和发布，且应明确展示回退状态。系统还应提供标准机器接口供外部 AI 客户端读取格式约束并在用户确认后幂等发布。同一发布请求即使响应丢失也只能创建一个作品。首版面向单个创作者和匿名访问者，不包含账号、协作编辑、公开发现、支付或路线导航。部署目标为边缘运行环境，必须限制输入、校验不可信结构化内容、保护高成本接口并保留可测试的本地替代实现。",
+        "fragments": [
+          {"id":"FRG-001","content":"我想把 Markdown 或纯文本旅行计划变成结构化、可验证、可预览的旅行作品。"},
+          {"id":"FRG-002","content":"用户应能在列表或地图视图中检查行程，再匿名发布为不可变且不公开索引的分享页，并可凭安全删除凭证删除。"},
+          {"id":"FRG-003","content":"中英文内容应可按需生成；翻译、地理编码或地图服务失败时，不得阻止原文预览和发布，且应明确展示回退状态。"},
+          {"id":"FRG-004","content":"系统还应提供标准机器接口供外部 AI 客户端读取格式约束并在用户确认后幂等发布。"},
+          {"id":"FRG-005","content":"同一发布请求即使响应丢失也只能创建一个作品。"},
+          {"id":"FRG-006","content":"首版面向单个创作者和匿名访问者，不包含账号、协作编辑、公开发现、支付或路线导航。"},
+          {"id":"FRG-007","content":"部署目标为边缘运行环境，必须限制输入、校验不可信结构化内容、保护高成本接口并保留可测试的本地替代实现。"}
+        ]
+      },
+      "clarifications": [],
+      "claims": [
+        {"id":"CLM-001","statement":"创作者可将 Markdown 或纯文本旅行计划转换为结构化且可验证的旅行作品。","provenance":{"fragment_ids":["FRG-001"],"clarification_ids":[]},"related_domains":["travel-content"],"related_current_sources":[],"disposition":"create"},
+        {"id":"CLM-002","statement":"创作者可用列表或地图检查完整行程。","provenance":{"fragment_ids":["FRG-002"],"clarification_ids":[]},"related_domains":["travel-content"],"related_current_sources":[],"disposition":"create"},
+        {"id":"CLM-003","statement":"旅行作品可匿名发布为不可变、非公开索引的分享页，并凭安全凭证删除。","provenance":{"fragment_ids":["FRG-002"],"clarification_ids":[]},"related_domains":["publication"],"related_current_sources":[],"disposition":"create"},
+        {"id":"CLM-004","statement":"中英文内容按需生成，外部增强失败不阻断原文预览或发布，并明确显示回退状态。","provenance":{"fragment_ids":["FRG-003"],"clarification_ids":[]},"related_domains":["localization","travel-content","publication"],"related_current_sources":[],"disposition":"create"},
+        {"id":"CLM-005","statement":"外部 AI 客户端可读取格式约束，并只在用户确认后执行幂等发布。","provenance":{"fragment_ids":["FRG-004","FRG-005"],"clarification_ids":[]},"related_domains":["publication"],"related_current_sources":[],"disposition":"create"},
+        {"id":"CLM-006","statement":"首版不提供账号、协作、公开发现、支付或路线导航。","provenance":{"fragment_ids":["FRG-006"],"clarification_ids":[]},"related_domains":["travel-content","publication"],"related_current_sources":[],"disposition":"create"},
+        {"id":"CLM-007","statement":"边缘运行版本限制输入、验证不可信结构化内容、保护高成本能力并提供可测试的本地替代。","provenance":{"fragment_ids":["FRG-007"],"clarification_ids":[]},"related_domains":["travel-content","publication","localization"],"related_current_sources":[],"disposition":"create"}
+      ],
+      "domain_mutations": [
+        {
+          "domain":"travel-content",
+          "domain_spec_path":"intent/specification/domains/travel-content.md",
+          "source_changes":[
+            {"operation":"create","source_type":"business_object","source_id":"OBJ-TRAVEL-WORK-001","claim_ids":["CLM-001"],"previous":null,"resulting":{"revision":1,"status":"active","artifact_id":null,"retirement_reason":null,"provenance":{"fragment_ids":["FRG-001"],"clarification_ids":[]},"content":{"name":"旅行作品","business_definition":"由创作者输入形成、可验证并可选择展示方式的完整旅行计划。","lifecycle_states":["待转换","可预览","已发布"],"state_transition_triggers":["提交旅行计划","转换并验证成功","确认发布"]}}},
+            {"operation":"create","source_type":"requirement","source_id":"REQ-TRAVEL-CONVERT-001","claim_ids":["CLM-001","CLM-007"],"previous":null,"resulting":{"revision":1,"status":"active","artifact_id":null,"retirement_reason":null,"provenance":{"fragment_ids":["FRG-001","FRG-007"],"clarification_ids":[]},"content":{"statement":"系统必须将有界的 Markdown 或纯文本输入转换为结构化旅行作品，并拒绝不可信或无效的结构。","applicability":"创作者提交非空旅行计划时。","acceptance_facts":["有效输入产生结构化且可验证的旅行作品","超限或无效结构不会成为可预览作品","本地替代能力可在无外部服务时执行同一业务流程"],"failure_boundary":"转换失败时返回明确失败，不产生有效作品。"}}},
+            {"operation":"create","source_type":"requirement","source_id":"REQ-TRAVEL-PREVIEW-001","claim_ids":["CLM-002","CLM-004","CLM-006"],"previous":null,"resulting":{"revision":1,"status":"active","artifact_id":null,"retirement_reason":null,"provenance":{"fragment_ids":["FRG-002","FRG-003","FRG-006"],"clarification_ids":[]},"content":{"statement":"创作者必须能以列表或地图检查完整行程，且地图只呈现已有位置而不声称提供路线导航。","applicability":"旅行作品通过验证并进入预览时。","acceptance_facts":["列表视图呈现全部行程活动","地图视图不丢失没有坐标的活动","展示能力不可用时仍有明确可用的回退视图"],"failure_boundary":"地图或地理编码不可用不得阻止列表预览。"}}},
+            {"operation":"create","source_type":"acceptance_criterion","source_id":"AC-TRAVEL-RESILIENT-001","claim_ids":["CLM-004"],"previous":null,"resulting":{"revision":1,"status":"active","artifact_id":null,"retirement_reason":null,"content":{"preconditions":["旅行作品已通过验证"],"trigger":"外部增强不可用时进入预览","expected_result":"创作者仍看到完整原文列表并识别增强失败","covered_requirements":["REQ-TRAVEL-PREVIEW-001"]}}},
+            {"operation":"create","source_type":"cross_domain_relation","source_id":"XD-TRAVEL-RESILIENT-001","claim_ids":["CLM-004"],"previous":null,"resulting":{"revision":1,"status":"active","artifact_id":null,"retirement_reason":null,"content":{"related_xd_ids":["publication#XD-PUBLISH-RESILIENT-001","localization#XD-LOCALIZE-RESILIENT-001"],"relation_type":"dependency","business_objective":"外部增强失败时仍可预览和发布原文旅行作品。","trigger_condition":"旅行作品预览或发布时增强内容不可用。","local_contribution":"travel-content 保持已验证的原文旅行作品和可用列表预览。","local_requirements":["REQ-TRAVEL-PREVIEW-001"],"local_acceptance_criteria":["AC-TRAVEL-RESILIENT-001"]}}}
+          ]
+        },
+        {
+          "domain":"publication",
+          "domain_spec_path":"intent/specification/domains/publication.md",
+          "source_changes":[
+            {"operation":"create","source_type":"business_object","source_id":"OBJ-PUBLICATION-001","claim_ids":["CLM-003"],"previous":null,"resulting":{"revision":1,"status":"active","artifact_id":null,"retirement_reason":null,"provenance":{"fragment_ids":["FRG-002"],"clarification_ids":[]},"content":{"name":"分享发布物","business_definition":"从已验证旅行作品创建的匿名、非公开索引、不可变分享快照。","lifecycle_states":["不存在","可访问","已删除"],"state_transition_triggers":["确认发布","凭安全删除凭证删除"]}}},
+            {"operation":"create","source_type":"requirement","source_id":"REQ-PUBLISH-IMMUTABLE-001","claim_ids":["CLM-003","CLM-004","CLM-005"],"previous":null,"resulting":{"revision":1,"status":"active","artifact_id":null,"retirement_reason":null,"provenance":{"fragment_ids":["FRG-002","FRG-003","FRG-004","FRG-005"],"clarification_ids":[]},"content":{"statement":"确认发布必须创建一个匿名、非公开索引且不可变的分享快照，并对同一语义请求保持幂等。","applicability":"用户明确确认发布且旅行作品有效时。","acceptance_facts":["首次成功返回可访问分享标识和删除凭证","同一发布请求重放返回同一发布物","响应丢失后的重试不会创建第二个发布物","翻译或其他增强不可用时仍可发布原文","未确认或冲突请求不会报告发布成功"],"failure_boundary":"无法证明持久化成功时不得返回成功回执。"}}},
+            {"operation":"create","source_type":"requirement","source_id":"REQ-PUBLISH-DELETE-001","claim_ids":["CLM-003","CLM-006"],"previous":null,"resulting":{"revision":1,"status":"active","artifact_id":null,"retirement_reason":null,"provenance":{"fragment_ids":["FRG-002","FRG-006"],"clarification_ids":[]},"content":{"statement":"匿名访问者只能使用对应安全删除凭证删除发布物。","applicability":"删除一个现有分享发布物时。","acceptance_facts":["正确凭证使发布物不可再访问","错误凭证不能删除发布物","删除凭证不作为公开内容展示"],"failure_boundary":null}}},
+            {"operation":"create","source_type":"requirement","source_id":"REQ-MACHINE-PUBLISH-001","claim_ids":["CLM-005","CLM-007"],"previous":null,"resulting":{"revision":1,"status":"active","artifact_id":null,"retirement_reason":null,"provenance":{"fragment_ids":["FRG-004","FRG-005","FRG-007"],"clarification_ids":[]},"content":{"statement":"外部 AI 客户端必须能读取版本化格式约束，并在用户确认后通过受保护的机器接口幂等发布。","applicability":"外部 AI 客户端构造和发布旅行作品时。","acceptance_facts":["客户端可发现格式身份、约束和示例","发布工具只接受有效旅行作品","调用方仅在收到完整成功回执后宣称已发布","高成本操作受到输入与调用边界保护"],"failure_boundary":"用户确认本身不等于发布成功。"}}},
+            {"operation":"create","source_type":"acceptance_criterion","source_id":"AC-PUBLISH-RESILIENT-001","claim_ids":["CLM-004"],"previous":null,"resulting":{"revision":1,"status":"active","artifact_id":null,"retirement_reason":null,"content":{"preconditions":["原文旅行作品已通过验证","用户已确认发布"],"trigger":"翻译或其他增强不可用时发布","expected_result":"系统创建原文不可变发布物并明确本地化回退状态","covered_requirements":["REQ-PUBLISH-IMMUTABLE-001"]}}},
+            {"operation":"create","source_type":"cross_domain_relation","source_id":"XD-PUBLISH-RESILIENT-001","claim_ids":["CLM-004"],"previous":null,"resulting":{"revision":1,"status":"active","artifact_id":null,"retirement_reason":null,"content":{"related_xd_ids":["travel-content#XD-TRAVEL-RESILIENT-001","localization#XD-LOCALIZE-RESILIENT-001"],"relation_type":"dependency","business_objective":"外部增强失败时仍可预览和发布原文旅行作品。","trigger_condition":"确认发布时增强内容不可用。","local_contribution":"publication 接受已验证原文并显式保存或返回本地化回退状态。","local_requirements":["REQ-PUBLISH-IMMUTABLE-001"],"local_acceptance_criteria":["AC-PUBLISH-RESILIENT-001"]}}}
+          ]
+        },
+        {
+          "domain":"localization",
+          "domain_spec_path":"intent/specification/domains/localization.md",
+          "source_changes":[
+            {"operation":"create","source_type":"business_object","source_id":"OBJ-LOCALIZATION-001","claim_ids":["CLM-004"],"previous":null,"resulting":{"revision":1,"status":"active","artifact_id":null,"retirement_reason":null,"provenance":{"fragment_ids":["FRG-003"],"clarification_ids":[]},"content":{"name":"旅行作品本地化版本","business_definition":"与源旅行作品结构一致、面向中文或英文访问者的按需内容版本。","lifecycle_states":["缺失","处理中","可用","失败"],"state_transition_triggers":["请求另一语言","生成成功","生成失败","明确重试"]}}},
+            {"operation":"create","source_type":"requirement","source_id":"REQ-LOCALIZE-FALLBACK-001","claim_ids":["CLM-004","CLM-007"],"previous":null,"resulting":{"revision":1,"status":"active","artifact_id":null,"retirement_reason":null,"provenance":{"fragment_ids":["FRG-003","FRG-007"],"clarification_ids":[]},"content":{"statement":"中文或英文版本按需生成，必须保持旅行结构；生成失败时继续提供原文并明确回退状态。","applicability":"创作者或访问者请求不同于源内容的支持语言时。","acceptance_facts":["可用译文保持活动身份、顺序与非文本事实","处理中、失败或缺失均返回原文而非伪译文","访问者可识别当前语言和是否回退","外部翻译不可用不阻止原文发布"],"failure_boundary":"不完整、结构改变或明显无效的译文不得保存为可用版本。"}}},
+            {"operation":"create","source_type":"acceptance_criterion","source_id":"AC-LOCALIZE-RESILIENT-001","claim_ids":["CLM-004"],"previous":null,"resulting":{"revision":1,"status":"active","artifact_id":null,"retirement_reason":null,"content":{"preconditions":["有效原文旅行作品存在"],"trigger":"请求另一支持语言但译文不可用","expected_result":"返回原文及可识别的处理中、失败或缺失状态","covered_requirements":["REQ-LOCALIZE-FALLBACK-001"]}}},
+            {"operation":"create","source_type":"cross_domain_relation","source_id":"XD-LOCALIZE-RESILIENT-001","claim_ids":["CLM-004"],"previous":null,"resulting":{"revision":1,"status":"active","artifact_id":null,"retirement_reason":null,"content":{"related_xd_ids":["travel-content#XD-TRAVEL-RESILIENT-001","publication#XD-PUBLISH-RESILIENT-001"],"relation_type":"dependency","business_objective":"外部增强失败时仍可预览和发布原文旅行作品。","trigger_condition":"请求另一语言但译文不可用。","local_contribution":"localization 公开处理中、失败或缺失状态且不制造伪译文。","local_requirements":["REQ-LOCALIZE-FALLBACK-001"],"local_acceptance_criteria":["AC-LOCALIZE-RESILIENT-001"]}}}
+          ]
+        }
+      ],
+      "confirmation": null
+    }
+  }
+}

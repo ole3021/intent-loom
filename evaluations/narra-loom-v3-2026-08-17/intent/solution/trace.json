@@ -1,0 +1,655 @@
+{
+  "schema_version": 1,
+  "trace": {
+    "id": "TRC-SOLUTION-001",
+    "generated_at": "2026-08-16T16:15:40.164Z",
+    "derived_from": {
+      "solution_specs": [
+        "app:voyage-canvas",
+        "app-domain:voyage-canvas:travel-content",
+        "app-domain:voyage-canvas:publication",
+        "app-domain:voyage-canvas:localization"
+      ],
+      "solution_artifacts": [
+        "ART-20260816-001"
+      ],
+      "design_debt_register": "intent/solution/design-debt-register.yaml"
+    }
+  },
+  "current_source_index": [
+    {
+      "source_ref": "app:voyage-canvas#APP-VOYAGE-CANVAS-001",
+      "source_type": "app",
+      "spec_ref": "app:voyage-canvas",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app:voyage-canvas#CMP-APP-FACADE-001",
+      "source_type": "component",
+      "spec_ref": "app:voyage-canvas",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app:voyage-canvas#CTR-MACHINE-API-001",
+      "source_type": "contract",
+      "spec_ref": "app:voyage-canvas",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app:voyage-canvas#DEC-HEXAGONAL-001",
+      "source_type": "decision",
+      "spec_ref": "app:voyage-canvas",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app-domain:voyage-canvas:travel-content#DOM-TRAVEL-CONTENT-001",
+      "source_type": "app_domain_solution_spec",
+      "spec_ref": "app-domain:voyage-canvas:travel-content",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app-domain:voyage-canvas:travel-content#COV-TRAVEL-001",
+      "source_type": "requirement_coverage",
+      "spec_ref": "app-domain:voyage-canvas:travel-content",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app-domain:voyage-canvas:travel-content#CMP-TRAVEL-CODEC-001",
+      "source_type": "component",
+      "spec_ref": "app-domain:voyage-canvas:travel-content",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app-domain:voyage-canvas:travel-content#CMP-TRAVEL-CONVERTER-001",
+      "source_type": "component",
+      "spec_ref": "app-domain:voyage-canvas:travel-content",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app-domain:voyage-canvas:travel-content#CMP-RENDERER-CATALOG-001",
+      "source_type": "component",
+      "spec_ref": "app-domain:voyage-canvas:travel-content",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app-domain:voyage-canvas:publication#DOM-PUBLICATION-001",
+      "source_type": "app_domain_solution_spec",
+      "spec_ref": "app-domain:voyage-canvas:publication",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app-domain:voyage-canvas:publication#COV-PUBLICATION-001",
+      "source_type": "requirement_coverage",
+      "spec_ref": "app-domain:voyage-canvas:publication",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app-domain:voyage-canvas:publication#CMP-PUBLICATION-SERVICE-001",
+      "source_type": "component",
+      "spec_ref": "app-domain:voyage-canvas:publication",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app-domain:voyage-canvas:publication#CTR-PUBLICATION-STORE-001",
+      "source_type": "contract",
+      "spec_ref": "app-domain:voyage-canvas:publication",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app-domain:voyage-canvas:publication#CST-PUBLICATION-SECURITY-001",
+      "source_type": "constraint",
+      "spec_ref": "app-domain:voyage-canvas:publication",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app-domain:voyage-canvas:localization#DOM-LOCALIZATION-001",
+      "source_type": "app_domain_solution_spec",
+      "spec_ref": "app-domain:voyage-canvas:localization",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app-domain:voyage-canvas:localization#COV-LOCALIZATION-001",
+      "source_type": "requirement_coverage",
+      "spec_ref": "app-domain:voyage-canvas:localization",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app-domain:voyage-canvas:localization#CMP-LOCALIZATION-SERVICE-001",
+      "source_type": "component",
+      "spec_ref": "app-domain:voyage-canvas:localization",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    },
+    {
+      "source_ref": "app-domain:voyage-canvas:localization#CTR-TRANSLATION-PORT-001",
+      "source_type": "contract",
+      "spec_ref": "app-domain:voyage-canvas:localization",
+      "revision": 1,
+      "status": "active",
+      "current_artifact_ref": "ART-20260816-001"
+    }
+  ],
+  "provenance_paths": [
+    {
+      "solution_source_ref": "app:voyage-canvas#APP-VOYAGE-CANVAS-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app:voyage-canvas#CMP-APP-FACADE-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app:voyage-canvas#CTR-MACHINE-API-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app:voyage-canvas#DEC-HEXAGONAL-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app-domain:voyage-canvas:travel-content#DOM-TRAVEL-CONTENT-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app-domain:voyage-canvas:travel-content#COV-TRAVEL-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app-domain:voyage-canvas:travel-content#CMP-TRAVEL-CODEC-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app-domain:voyage-canvas:travel-content#CMP-TRAVEL-CONVERTER-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app-domain:voyage-canvas:travel-content#CMP-RENDERER-CATALOG-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app-domain:voyage-canvas:publication#DOM-PUBLICATION-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app-domain:voyage-canvas:publication#COV-PUBLICATION-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app-domain:voyage-canvas:publication#CMP-PUBLICATION-SERVICE-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app-domain:voyage-canvas:publication#CTR-PUBLICATION-STORE-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app-domain:voyage-canvas:publication#CST-PUBLICATION-SECURITY-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app-domain:voyage-canvas:localization#DOM-LOCALIZATION-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app-domain:voyage-canvas:localization#COV-LOCALIZATION-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app-domain:voyage-canvas:localization#CMP-LOCALIZATION-SERVICE-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    },
+    {
+      "solution_source_ref": "app-domain:voyage-canvas:localization#CTR-TRANSLATION-PORT-001@1",
+      "specification_inputs": [
+        "travel-content#REQ-TRAVEL-CONVERT-001@1",
+        "travel-content#REQ-TRAVEL-PREVIEW-001@1",
+        "publication#REQ-PUBLISH-IMMUTABLE-001@1",
+        "publication#REQ-PUBLISH-DELETE-001@1",
+        "publication#REQ-MACHINE-PUBLISH-001@1",
+        "localization#REQ-LOCALIZE-FALLBACK-001@1"
+      ],
+      "artifact_chain": [
+        "ART-20260816-001"
+      ]
+    }
+  ],
+  "impact_index": {
+    "by_source": [
+      {
+        "source_ref": "app:voyage-canvas#APP-VOYAGE-CANVAS-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-QUALITY-001"
+        ],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app:voyage-canvas#CMP-APP-FACADE-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-MACHINE-001"
+        ],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app:voyage-canvas#CTR-MACHINE-API-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-MACHINE-001"
+        ],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app:voyage-canvas#DEC-HEXAGONAL-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-QUALITY-001"
+        ],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app-domain:voyage-canvas:travel-content#DOM-TRAVEL-CONTENT-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-PROTOCOL-001"
+        ],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app-domain:voyage-canvas:travel-content#COV-TRAVEL-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app-domain:voyage-canvas:travel-content#CMP-TRAVEL-CODEC-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-PROTOCOL-001"
+        ],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app-domain:voyage-canvas:travel-content#CMP-TRAVEL-CONVERTER-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-PROTOCOL-001"
+        ],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app-domain:voyage-canvas:travel-content#CMP-RENDERER-CATALOG-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-PROTOCOL-001"
+        ],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app-domain:voyage-canvas:publication#DOM-PUBLICATION-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-PUBLICATION-001"
+        ],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app-domain:voyage-canvas:publication#COV-PUBLICATION-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app-domain:voyage-canvas:publication#CMP-PUBLICATION-SERVICE-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-PUBLICATION-001"
+        ],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app-domain:voyage-canvas:publication#CTR-PUBLICATION-STORE-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-PUBLICATION-001"
+        ],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app-domain:voyage-canvas:publication#CST-PUBLICATION-SECURITY-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-PUBLICATION-001"
+        ],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app-domain:voyage-canvas:localization#DOM-LOCALIZATION-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-LOCALIZATION-001"
+        ],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app-domain:voyage-canvas:localization#COV-LOCALIZATION-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app-domain:voyage-canvas:localization#CMP-LOCALIZATION-SERVICE-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-LOCALIZATION-001"
+        ],
+        "design_debt_refs": []
+      },
+      {
+        "source_ref": "app-domain:voyage-canvas:localization#CTR-TRANSLATION-PORT-001@1",
+        "artifact_refs": [
+          "ART-20260816-001"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-LOCALIZATION-001"
+        ],
+        "design_debt_refs": []
+      }
+    ],
+    "by_artifact": [
+      {
+        "artifact_ref": "ART-20260816-001",
+        "affected_source_refs": [
+          "app:voyage-canvas#APP-VOYAGE-CANVAS-001@1",
+          "app:voyage-canvas#CMP-APP-FACADE-001@1",
+          "app:voyage-canvas#CTR-MACHINE-API-001@1",
+          "app:voyage-canvas#DEC-HEXAGONAL-001@1",
+          "app-domain:voyage-canvas:travel-content#DOM-TRAVEL-CONTENT-001@1",
+          "app-domain:voyage-canvas:travel-content#COV-TRAVEL-001@1",
+          "app-domain:voyage-canvas:travel-content#CMP-TRAVEL-CODEC-001@1",
+          "app-domain:voyage-canvas:travel-content#CMP-TRAVEL-CONVERTER-001@1",
+          "app-domain:voyage-canvas:travel-content#CMP-RENDERER-CATALOG-001@1",
+          "app-domain:voyage-canvas:publication#DOM-PUBLICATION-001@1",
+          "app-domain:voyage-canvas:publication#COV-PUBLICATION-001@1",
+          "app-domain:voyage-canvas:publication#CMP-PUBLICATION-SERVICE-001@1",
+          "app-domain:voyage-canvas:publication#CTR-PUBLICATION-STORE-001@1",
+          "app-domain:voyage-canvas:publication#CST-PUBLICATION-SECURITY-001@1",
+          "app-domain:voyage-canvas:localization#DOM-LOCALIZATION-001@1",
+          "app-domain:voyage-canvas:localization#COV-LOCALIZATION-001@1",
+          "app-domain:voyage-canvas:localization#CMP-LOCALIZATION-SERVICE-001@1",
+          "app-domain:voyage-canvas:localization#CTR-TRANSLATION-PORT-001@1"
+        ],
+        "implementation_unit_refs": [
+          "ART-20260816-001#UNIT-PROTOCOL-001",
+          "ART-20260816-001#UNIT-LOCALIZATION-001",
+          "ART-20260816-001#UNIT-PUBLICATION-001",
+          "ART-20260816-001#UNIT-MACHINE-001",
+          "ART-20260816-001#UNIT-QUALITY-001"
+        ]
+      }
+    ]
+  },
+  "handoff_slices": [
+    {
+      "artifact_ref": "ART-20260816-001",
+      "affected_solution_spec_revisions": [
+        {
+          "spec_ref": "app:voyage-canvas",
+          "revision": 1
+        },
+        {
+          "spec_ref": "app-domain:voyage-canvas:travel-content",
+          "revision": 1
+        },
+        {
+          "spec_ref": "app-domain:voyage-canvas:publication",
+          "revision": 1
+        },
+        {
+          "spec_ref": "app-domain:voyage-canvas:localization",
+          "revision": 1
+        }
+      ],
+      "trace_refs": [
+        "intent/solution/trace.json#ART-20260816-001"
+      ]
+    }
+  ]
+}

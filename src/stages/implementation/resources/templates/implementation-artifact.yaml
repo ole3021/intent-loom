@@ -1,0 +1,87 @@
+# Implementation Artifact
+# Publish 后不可变的实施变更记录；不保存未发布候选、完整代码、文件快照或 patch。
+# 命名与缩写以根目录 NAMING.md 为准；Artifact-local ID 使用 KIND-LABEL?-SEQUENCE，
+# 只在所属 Artifact 内唯一。
+
+schema_version: 1
+
+artifact:
+  id: "ART-{{date}}-{{sequence}}"
+  kind: implementation_artifact
+  status: published
+  published_at: "{{ISO-8601}}"
+
+# 本次实施唯一消费的设计输入。未列出的 Solution Specs 或其他上游内容不得自动加入范围。
+solution_handoff_baseline:
+  solution_artifact_ref: "{{solution_artifact_ref}}"
+  affected_solution_spec_revisions:
+    - spec_ref: "{{solution_spec_ref}}"
+      revision: "{{revision}}"
+  trace_slice_ref: "{{solution_trace_slice_ref}}"
+
+# 开始实施时的代码、配置、依赖与构建环境基线。具体引用形式由代码库工具决定。
+code_baseline:
+  reference: "{{resolvable_code_baseline_reference}}"
+  captured_at: "{{ISO-8601}}"
+
+# Confirm 后由代码库形成的不可变实施结果。Git 项目优先使用 commit 或 tree digest；
+# 非 Git 项目使用可复核的内容摘要或宿主定义的等价引用。不得复制完整代码或 patch。
+code_result:
+  reference: "{{resolvable_resulting_code_reference}}"
+  derived_from_baseline_ref: "{{resolvable_code_baseline_reference}}"
+  captured_at: "{{ISO-8601}}"
+
+# Validation 只消费本次明确列出的业务验收与设计约束引用，不默认扫描完整 Specification。
+# 所有引用必须是精确 revision；conditions 只说明本次需观察的结果，不复制业务事实正文。
+validation_basis:
+  acceptance_refs:
+    - "{{specification_domain_spec_ref}}#AC-{{LABEL}}-001@{{revision}}"
+  solution_constraint_refs:
+    - "{{solution_spec_ref}}#CST-{{LABEL}}-001@{{revision}}"
+  conditions:
+    - implementation_work_ref: "UNIT-{{LABEL}}-001"
+      expected_outcome: "{{需由 Validation 观察的完成结果}}"
+
+# 用户 Confirm 的完整实施候选身份；不保存 Review 或澄清正文。
+confirmation:
+  recorded_at: "{{ISO-8601}}"
+  content_digest: "{{confirmed_implementation_candidate_digest}}"
+
+scope:
+  objective: "{{本次实施的最小目标}}"
+  in_scope: ["{{本次需要完成的实施工作}}"]
+  out_of_scope: ["{{明确不属于本次实施的内容}}"]
+
+# 每项工作必须能回链到 Solution 设计，并声明实际受影响位置和完成状态。
+implementation_work:
+  - id: "UNIT-{{LABEL}}-001"
+    status: completed # completed | excluded | blocked
+    objective: "{{可独立完成的实施目标}}"
+    solution_refs:
+      - "{{solution_artifact_ref}}#UNIT-{{LABEL}}-001"
+      - "{{solution_spec_ref}}#{{solution_source_id}}@{{revision}}"
+    changed_locations:
+      - path: "{{repository_relative_path}}"
+        change_summary: "{{该位置完成的最小变更说明}}"
+    dependencies: []
+    completion_boundary: "{{完成后应满足的实施结果}}"
+    verification_refs: ["VER-{{LABEL}}-001"]
+
+# 技术验证证明实施质量，不替代后续业务验收或生产运行验证。
+verification:
+  - id: "VER-{{LABEL}}-001"
+    type: "unit_test" # build | type_check | lint | unit_test | integration_test | contract_test | migration_check | security_check | performance_check | manual_check
+    scope: "{{验证覆盖的实施工作或代码位置}}"
+    result: passed # passed | failed | skipped | limited
+    evidence_ref: "{{test_report_or_other_resolvable_evidence_reference}}"
+    limitations: []
+
+# 仅记录仍需由 Validation 或后续工作处理的明确条件，不隐式掩盖失败或缺口。
+limitations: []
+excluded_work: []
+feedback_refs: []
+
+# Implementation Handoff 不是独立文件。它由本 Artifact 和本次范围的 Trace slice 组成。
+handoff:
+  implementation_artifact_ref: "ART-{{date}}-{{sequence}}"
+  trace_slice_ref: "{{implementation_trace_slice_ref}}"

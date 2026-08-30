@@ -1,0 +1,68 @@
+{
+	"schema_version": 1,
+	"trace": {
+		"id": "TRC-SOLUTION-001",
+		"generated_at": "{{ISO-8601}}",
+		"derived_from": {
+			"solution_specs": ["{{solution_spec_ref}}@{{revision}}"],
+			"solution_artifacts": ["ART-{{date}}-{{sequence}}"],
+			"design_debt_register": "{{design_debt_register_ref}}"
+		}
+	},
+	"current_source_index": [
+		{
+			"source_ref": "{{solution_spec_ref}}#CMP-{{LABEL}}-001",
+			"source_type": "component",
+			"spec_ref": "{{solution_spec_ref}}",
+			"revision": 2,
+			"status": "active",
+			"current_artifact_ref": "ART-{{date}}-{{sequence}}"
+		}
+	],
+	"provenance_paths": [
+		{
+			"solution_source_ref": "{{solution_spec_ref}}#CMP-{{LABEL}}-001@2",
+			"specification_inputs": ["{{specification_source_ref}}@{{revision}}"],
+			"artifact_chain": [
+				"ART-{{previous_date}}-{{previous_sequence}}",
+				"ART-{{date}}-{{sequence}}"
+			]
+		}
+	],
+	"impact_index": {
+		"by_source": [
+			{
+				"source_ref": "{{solution_spec_ref}}#CMP-{{LABEL}}-001@2",
+				"artifact_refs": ["ART-{{date}}-{{sequence}}"],
+				"implementation_unit_refs": [
+					"ART-{{date}}-{{sequence}}#UNIT-{{LABEL}}-001"
+				],
+				"design_debt_refs": ["{{design_debt_ref}}"]
+			}
+		],
+		"by_artifact": [
+			{
+				"artifact_ref": "ART-{{date}}-{{sequence}}",
+				"affected_source_refs": ["{{solution_spec_ref}}#CMP-{{LABEL}}-001@2"],
+				"implementation_unit_refs": [
+					"ART-{{date}}-{{sequence}}#UNIT-{{LABEL}}-001"
+				]
+			}
+		]
+	},
+	"handoff_slices": [
+		{
+			"artifact_ref": "ART-{{date}}-{{sequence}}",
+			"affected_solution_spec_revisions": [
+				{
+					"spec_ref": "{{solution_spec_ref}}",
+					"revision": 2
+				}
+			],
+			"trace_refs": [
+				"{{solution_spec_ref}}#CMP-{{LABEL}}-001@2",
+				"ART-{{date}}-{{sequence}}#UNIT-{{LABEL}}-001"
+			]
+		}
+	]
+}

@@ -1,0 +1,32 @@
+{
+	"schemaVersion": "kernel.workflow/v1",
+	"id": "implementation",
+	"description": "Run the governed Implementation Stage for one fixed Solution Handoff.",
+	"contracts": {
+		"workflow-input": {
+			"schema": { "ref": "schema/workflow/implementation#/$defs/Input" }
+		},
+		"workflow-output": {
+			"schema": { "ref": "schema/workflow/implementation#/$defs/Output" }
+		}
+	},
+	"input": { "contract": "workflow-input" },
+	"stages": [
+		{
+			"id": "implementation",
+			"ref": "stage/implementation",
+			"input": {
+				"solutionHandoff": "$workflow.input.solutionHandoff",
+				"codeBaseline": "$workflow.input.codeBaseline",
+				"environment": {
+					"from": "$workflow.input.environment",
+					"optional": true
+				}
+			}
+		}
+	],
+	"output": {
+		"contract": "workflow-output",
+		"from": { "result": "$stages.implementation.output.result" }
+	}
+}
