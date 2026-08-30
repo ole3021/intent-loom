@@ -1,57 +1,24 @@
-# dependencies (bun install)
-node_modules
+# Dependencies
+node_modules/
 
-# output
-out
-dist
-*.tgz
+# Turborepo cache and task logs
+.turbo/
 
-# code coverage
-coverage
-*.lcov
-
-# logs
-logs
-*.log
-report.*.json
-
-# dotenv environment variable files
-.env*
-!.env.example
-
-# caches
-.eslintcache
-.cache
-.turbo
+# Build and test outputs
+dist/
+build/
+.next/
+out/
+coverage/
 *.tsbuildinfo
 
-# IntelliJ based IDEs
-.idea
+# Local environment files (keep safe templates in version control)
+.env
+.env.*
+!.env.example
+!.env.*.example
 
-# Finder (MacOS) folder config
+# Logs and OS files
+*.log
 .DS_Store
-
-# intent-loom project
-_design/
-.loom/
-.intent-loom/
-.intent-loom-cache/
-kernel/testing/.tmp/
-docs/futures
-
-# Agents IDE Configs
-.agents/
-.cursor/
-.opencode/
-
-# Keep distributable integration mirrors under source control.
-!integrations/codex/.agents/
-!integrations/codex/.agents/**
-!integrations/cursor/.cursor/
-!integrations/cursor/.cursor/**
-!integrations/opencode/.opencode/
-!integrations/opencode/.opencode/**
-
-# legacy v1 content
-v1
-v2
+Thumbs.db

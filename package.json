@@ -1,42 +1,20 @@
 {
-	"name": "intent-loom",
-	"version": "0.1.0",
-	"type": "module",
-	"private": true,
-	"packageManager": "bun@1.3.14",
-	"imports": {
-		"#composition": "./src/composition/index.ts",
-		"#extensions/agent": "./src/extensions/agent/index.ts",
-		"#kernel/api": "./src/kernel/api/index.ts",
-		"#kernel/definitions": "./src/kernel/definitions/index.ts",
-		"#kernel/persistence": "./src/kernel/persistence/index.ts",
-		"#kernel/resources": "./src/kernel/resources/index.ts",
-		"#kernel/runtime": "./src/kernel/runtime/index.ts",
-		"#stages/specification": "./src/stages/specification/index.ts",
-		"#workflows": "./src/workflows/index.ts"
-	},
-	"exports": "./src/index.ts",
-	"bin": {
-		"intent-loom": "./dist/adapters/cli/index.js",
-		"intent-loom-mcp": "./dist/adapters/mcp/index.js"
-	},
-	"scripts": {
-		"build": "bun build ./src/index.ts ./src/adapters/cli/index.ts ./src/adapters/mcp/index.ts --target=node --format=esm --outdir=dist --sourcemap=external",
-		"check": "biome check . && bun run typecheck && bun run test && bun run build",
-		"fix": "biome check --write .",
-		"mcp": "bun run ./src/adapters/mcp/index.ts",
-		"start": "bun run ./src/adapters/cli/index.ts",
-		"test": "bun test ./src",
-		"typecheck": "tsc -p tsconfig.json"
-	},
-	"dependencies": {
-		"ajv": "^8.20.0",
-		"zod": "^4.4.3"
-	},
-	"devDependencies": {
-		"@biomejs/biome": "2.5.5",
-		"@types/bun": "latest",
-		"@types/node": "^22.0.0",
-		"typescript": "^7"
-	}
+  "name": "intent-loom",
+  "type": "module",
+  "private": true,
+  "packageManager": "bun@1.4.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test"
+  },
+  "devDependencies": {
+    "turbo": "^2.10.12"
+  }
 }
